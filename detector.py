@@ -21,9 +21,16 @@ import pytesseract
 import requests
 import joblib
 from difflib import SequenceMatcher
-pytesseract.pytesseract.tesseract_cmd = (
-    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-)
+# Cross-platform Tesseract OCR configuration
+import platform
+
+if platform.system() == "Windows":
+    pytesseract.pytesseract.tesseract_cmd = (
+        r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+    )
+else:
+    pytesseract.pytesseract.tesseract_cmd = "tesseract"
+
 
 # --------------------------------------------------
 # CONFIGURATION

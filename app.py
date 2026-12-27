@@ -7,6 +7,7 @@ from email import policy
 from email.parser import BytesParser
 from urllib.parse import quote_plus
 import os
+import secrets
 import json
 import re
 from message_detector import analyze_message
@@ -21,9 +22,19 @@ from detector import (
 )
 
 app = Flask(__name__)
-app.secret_key = os.environ.get(
-    "JOBSHIELD_SECRET", "change-this-development-key"
-)
+IS_RENDER = os.environ.get("RENDER", "").lower() == "true"
+HISTORY_ENABLED = not IS_RENDER
+app.secret_key = os.environ.get("JOBSHIELD_SECRET") or secrets.token_hex(32)
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = IS_RENDER
+
+
+@app.errorhandler(413)
+def request_too_large(error):
+    flash("Request exceeds the 10 MB limit. Please use a smaller file.", "error")
+    return redirect(url_for("index"))
 
 ROOT = Path(__file__).resolve().parent
 UPLOAD_DIR = ROOT / "uploads"
@@ -41,6 +52,9 @@ ALLOWED_EXTENSIONS = {
 
 
 def load_history():
+    if not HISTORY_ENABLED:
+        return []
+
     try:
         return json.loads(
             HISTORY_FILE.read_text(encoding="utf-8")
@@ -50,6 +64,9 @@ def load_history():
 
 
 def save_history(rows):
+    if not HISTORY_ENABLED:
+        return
+
     HISTORY_FILE.write_text(
         json.dumps(rows[:100], indent=2, ensure_ascii=False),
         encoding="utf-8",
@@ -390,11 +407,10 @@ def analyze():
     # --------------------------------------------------
     # 14. SAVE TO HISTORY
     # --------------------------------------------------
-    history = load_history()
-
-    history.insert(0, record)
-
-    save_history(history)
+    if HISTORY_ENABLED:
+        history = load_history()
+        history.insert(0, record)
+        save_history(history)
 
     # --------------------------------------------------
     # 15. DISPLAY FINAL REPORT
@@ -428,6 +444,9 @@ def message_check():
     )
 @app.route("/history")
 def history():
+    if not HISTORY_ENABLED:
+        flash("Analysis history is disabled on the public website for privacy.", "success")
+        return redirect(url_for("index"))
     return render_template(
         "history.html",
         history=load_history(),
@@ -531,10 +550,12 @@ def company_check():
 
 @app.route("/clear-history", methods=["POST"])
 def clear_history():
+    if not HISTORY_ENABLED:
+        return redirect(url_for("index"))
     save_history([])
     flash("Analysis history cleared.", "success")
     return redirect(url_for("history"))
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)
