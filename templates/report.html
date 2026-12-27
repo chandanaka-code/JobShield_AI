@@ -1,330 +1,510 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JobShield AI - Analysis Report</title>
+{% extends "base.html" %}
+{% block title %}Analysis Report · JobShield AI{% endblock %}
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+{% block content %}
 
-        body {
-            margin: 0;
-            padding: 24px;
-            font-family: Arial, sans-serif;
-            background: #f3f6fb;
-            color: #1f2937;
-        }
+<div class="breadcrumb">
+  <a href="{{ url_for('index') }}">Dashboard</a> / Analysis Report
+</div>
 
-        .container {
-            max-width: 900px;
-            margin: auto;
-        }
+<section class="report-head">
+  <div>
+    <div class="eyebrow">JOBSHIELD AI · ANALYSIS RESULTS</div>
+    <h1>Offer Safety Report</h1>
+    <p>Review the AI prediction, warning signals and verification findings.</p>
+    <p class="muted">Analysis time: {{ report.time }}</p>
+  </div>
+  <a href="{{ url_for('index') }}" class="button secondary">← Dashboard</a>
+</section>
 
-        .header {
-            margin-bottom: 24px;
-        }
+<!-- OVERALL RESULT -->
 
-        .header h1 {
-            margin-bottom: 6px;
-            color: #173b70;
-        }
+<section class="panel score-panel">
+  <div class="eyebrow">OVERALL RISK ASSESSMENT</div>
 
-        .card {
-            background: white;
-            padding: 22px;
-            margin-bottom: 18px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
-            overflow-wrap: anywhere;
-        }
-
-        .risk {
-            font-size: 24px;
-            font-weight: bold;
-        }
-
-        .high {
-            color: #b91c1c;
-        }
-
-        .review {
-            color: #b45309;
-        }
-
-        .low {
-            color: #166534;
-        }
-
-        .muted {
-            color: #64748b;
-            font-size: 14px;
-            line-height: 1.6;
-        }
-
-        .score {
-            font-size: 34px;
-            font-weight: bold;
-            margin: 10px 0;
-        }
-
-        .website-link {
-            display: inline-block;
-            margin-top: 10px;
-            padding: 11px 15px;
-            border-radius: 8px;
-            background: #1d4ed8;
-            color: white;
-            text-decoration: none;
-        }
-
-        .website-link:hover {
-            background: #1e40af;
-        }
-
-        .warning {
-            padding: 12px;
-            background: #fff7ed;
-            border-left: 4px solid #f59e0b;
-            border-radius: 5px;
-            line-height: 1.5;
-        }
-
-        ul {
-            padding-left: 22px;
-        }
-
-        li {
-            margin-bottom: 9px;
-            line-height: 1.5;
-        }
-
-        .nav-links {
-            display: flex;
-            gap: 16px;
-            flex-wrap: wrap;
-            margin-top: 20px;
-        }
-
-        .nav-links a {
-            color: #1d4ed8;
-        }
-
-        .empty {
-            color: #64748b;
-        }
-
-        @media (max-width: 600px) {
-            body {
-                padding: 14px;
-            }
-
-            .card {
-                padding: 17px;
-            }
-        }
-    </style>
-</head>
-
-<body>
-<div class="container">
-
-    <header class="header">
-        <h1>JobShield AI</h1>
-        <p>Job Offer Safety Analysis Report</p>
-        <p class="muted">
-            Analysis time: {{ report.time }}
-        </p>
-    </header>
-
-    <!-- Overall risk -->
-    <section class="card">
-        <h2>Risk Assessment</h2>
-
-        {% if report.overall == "High risk" %}
-            <div class="risk high">⚠️ High Risk</div>
-        {% elif report.overall == "Needs review" %}
-            <div class="risk review">⚠️ Needs Review</div>
-        {% else %}
-            <div class="risk low">Lower Risk</div>
-        {% endif %}
-
-        <div class="score">{{ report.score }}/100</div>
-
-        <p>
-            This is a screening score, not a confirmed probability
-            that the job offer is fraudulent.
-        </p>
-
-        <p class="muted">
-            A low score does not guarantee that a job or company is genuine.
-        </p>
-    </section>
-
-    <!-- Company name and website search -->
-    <section class="card">
-        <h2>Company Information</h2>
-
-        <p><strong>Company name:</strong> {{ report.company }}</p>
-
-        {% if report.company != "Not detected" and report.company_search_url %}
-            <p>
-                Search for the company's official website using
-                the detected company name.
-            </p>
-
-            <a
-                class="website-link"
-                href="{{ report.company_search_url }}"
-                target="_blank"
-                rel="noopener noreferrer"
-            >
-                Search Official Company Website ↗
-            </a>
-
-            <p class="muted">
-                This opens a search engine. It is not a verified
-                company website. Check the domain independently
-                before trusting it.
-            </p>
-        {% else %}
-            <p class="empty">
-                No company name could be detected automatically.
-                You can enter the company name on the analysis page
-                and analyze the offer again.
-            </p>
-        {% endif %}
-
-        <hr>
-
-        <h3>Company Domain Check</h3>
-
-        <p>
-            <strong>Status:</strong>
-            {{ report.company_check.status }}
-        </p>
-
-        <p>
-            {{ report.company_check.message }}
-        </p>
-    </section>
-
-    <!-- Offer text analysis -->
-    <section class="card">
-        <h2>Job Offer Analysis</h2>
-
-        <p>
-            <strong>Analysis method:</strong>
-            {{ report.content.label or "Content screening" }}
-        </p>
-
-        <p>
-            <strong>Content risk score:</strong>
-            {{ report.content.score }}/100
-        </p>
-
-        <p>
-            <strong>Content risk level:</strong>
-            {{ report.content.level }}
-        </p>
-
-        <h3>Warning Signs</h3>
-
-        {% if report.content.reasons %}
-            <ul>
-                {% for reason in report.content.reasons %}
-                    <li>{{ reason }}</li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p class="empty">No warning signs were returned.</p>
-        {% endif %}
-
-        <h3>Recommended Actions</h3>
-
-        {% if report.content.advice %}
-            <ul>
-                {% for item in report.content.advice %}
-                    <li>{{ item }}</li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-    </section>
-
-    <!-- Sender email analysis -->
-    <section class="card">
-        <h2>Sender Email Check</h2>
-
-        <p>
-            <strong>Sender:</strong>
-            {{ report.sender }}
-        </p>
-
-        <p>
-            <strong>Email domain:</strong>
-            {{ report.sender_check.domain or "Not available" }}
-        </p>
-
-        <p>
-            <strong>Sender risk score:</strong>
-            {{ report.sender_check.score }}/100
-        </p>
-
-        <h3>Findings</h3>
-
-        {% if report.sender_check.reasons %}
-            <ul>
-                {% for reason in report.sender_check.reasons %}
-                    <li>{{ reason }}</li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p class="empty">No sender findings available.</p>
-        {% endif %}
-
-        {% if report.sender_check.advice %}
-            <h3>Sender Safety Advice</h3>
-            <ul>
-                {% for item in report.sender_check.advice %}
-                    <li>{{ item }}</li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-    </section>
-
-    <!-- Extracted text preview -->
-    <section class="card">
-        <h2>Extracted Text Preview</h2>
-
-        {% if report.text_preview %}
-            <p>{{ report.text_preview }}</p>
-        {% else %}
-            <p class="empty">No text preview is available.</p>
-        {% endif %}
-
-        {% if report.file %}
-            <p class="muted">
-                Uploaded filename: {{ report.file }}
-            </p>
-        {% endif %}
-    </section>
-
-    <div class="warning">
-        <strong>Safety reminder:</strong>
-        Never pay a recruitment fee or share an OTP, password,
-        or sensitive identity or banking information just because
-        a job offer appears legitimate.
+  {% if report.overall == "High risk" %}
+    <div class="score-ring" style="border-color:#f4cccc;border-top-color:#c03939;border-right-color:#c03939">
+      <strong>{{ report.score }}</strong><span>/100</span>
     </div>
+    <h2 style="color:#c03939">⚠ High Risk</h2>
+    <p>Multiple warning indicators were detected. Avoid paying or sharing sensitive information.</p>
 
-    <nav class="nav-links">
-        <a href="{{ url_for('index') }}">← Analyze another offer</a>
-        <a href="{{ url_for('history') }}">View analysis history</a>
-        <a href="{{ url_for('company_check') }}">Company domain check</a>
-    </nav>
+  {% elif report.overall == "Needs review" %}
+    <div class="score-ring" style="border-color:#f5e4c5;border-top-color:#c47b20;border-right-color:#c47b20">
+      <strong>{{ report.score }}</strong><span>/100</span>
+    </div>
+    <h2 style="color:#b76b12">⚠ Needs Review</h2>
+    <p>Some suspicious indicators were detected. Verify the offer independently before proceeding.</p>
+
+  {% else %}
+    <div class="score-ring">
+      <strong>{{ report.score }}</strong><span>/100</span>
+    </div>
+    <h2 style="color:#15803d">✓ Lower Apparent Risk</h2>
+    <p>Fewer warning indicators were detected. This does not guarantee that the offer is genuine.</p>
+  {% endif %}
+
+  <div class="meter">
+    <span style="width:{{ [report.score|int, 100]|min }}%; {% if report.score >= 60 %}background:#c03939{% elif report.score >= 30 %}background:#c47b20{% endif %}"></span>
+  </div>
+
+  <p class="muted">Risk score: {{ report.score }}/100. This is a screening score, not a calibrated probability of fraud.</p>
+</section>
+
+<!-- ML MODEL RESULTS -->
+
+
+<section class="section-heading">
+  <div>
+    <div class="eyebrow">ARTIFICIAL INTELLIGENCE</div>
+    <h2>Machine Learning Analysis</h2>
+    <p>Independent results from the job-description and communication models.</p>
+  </div>
+</section>
+
+<div class="report-grid">
+
+  <!-- JOB DESCRIPTION MODEL -->
+
+  <section class="panel">
+    <h2>Job Description ML Prediction</h2>
+
+    {% if report.content.ml_prediction == 1 %}
+      <h2 style="color:#c03939">Fraudulent pattern detected</h2>
+      <p>The EMSCAD-trained model classified the job description as fraudulent.</p>
+
+    {% elif report.content.ml_prediction == 0 %}
+      <h2 style="color:#15803d">Genuine class predicted</h2>
+      <p>The EMSCAD-trained model classified the job description as genuine.</p>
+
+    {% else %}
+      <h2>Not assessed</h2>
+      <p>No job-description ML prediction is available.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Job Description ML Fraud Score</h2>
+
+    {% if report.content.ml_score is not none %}
+      <div class="score" style="color:var(--teal-dark)">
+        {{ report.content.ml_score }}%
+      </div>
+      <p>EMSCAD model-estimated score for the fraudulent class.</p>
+      <div class="meter">
+        <span style="width:{{ [report.content.ml_score|float, 100]|min }}%"></span>
+      </div>
+    {% else %}
+      <p class="muted">Job-description ML score is unavailable.</p>
+    {% endif %}
+  </section>
+
+  <!-- COMMUNICATION MODEL -->
+
+  <section class="panel">
+    <h2>Communication ML Prediction</h2>
+
+    {% if report.communication.prediction == "Fraudulent" %}
+      <h2 style="color:#c03939">Fraudulent pattern detected</h2>
+      <p>The communication model classified the recruiter message as fraudulent.</p>
+
+    {% elif report.communication.prediction == "Genuine" %}
+      <h2 style="color:#15803d">Genuine class predicted</h2>
+      <p>The communication model classified the recruiter message as genuine.</p>
+
+    {% else %}
+      <h2>Not assessed</h2>
+      <p>No communication ML prediction is available.</p>
+    {% endif %}
+
+    {% if report.communication.fraud_probability is not none %}
+      <div class="divider"></div>
+      <h3>Communication ML Fraud Score</h3>
+
+      <div class="score" style="color:var(--teal-dark)">
+        {{ report.communication.fraud_probability }}%
+      </div>
+
+      <div class="meter">
+        <span style="width:{{ [report.communication.fraud_probability|float, 100]|min }}%"></span>
+      </div>
+    {% endif %}
+  </section>
 
 </div>
-</body>
-</html>
+
+<!-- CONTENT ANALYSIS -->
+
+<!-- CONTENT ANALYSIS -->
+
+<section class="section-heading">
+  <div>
+    <div class="eyebrow">CONTENT SCREENING</div>
+    <h2>Job Offer Analysis</h2>
+    <p>Rule-based screening and machine learning findings.</p>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Content Analysis Summary</h2>
+
+  <p><strong>Detection method:</strong> {{ report.content.label or "Content screening" }}</p>
+  <p><strong>Content risk score:</strong> {{ report.content.score }}/100</p>
+  <p><strong>Content risk level:</strong> {{ report.content.level }}</p>
+
+  <div class="divider"></div>
+
+  <h3>Detected Warning Signals</h3>
+
+  {% if report.content.signals %}
+    <div class="reason-list">
+      {% for signal in report.content.signals %}
+        <div class="reason">
+          <span>!</span>
+          <div>{{ signal }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">No rule-based warning signals were returned.</p>
+  {% endif %}
+
+  <h3 style="margin-top:25px">Detailed Findings</h3>
+
+  {% if report.content.reasons %}
+    <ul class="advice">
+      {% for reason in report.content.reasons %}
+        <li>{{ reason }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No additional findings available.</p>
+  {% endif %}
+</section>
+
+
+<!-- COMMUNICATION FRAUD ANALYSIS -->
+
+<section class="section-heading">
+  <div>
+    <div class="eyebrow">COMMUNICATION SCREENING</div>
+    <h2>Communication Fraud Analysis</h2>
+    <p>Separate machine-learning analysis of recruiter communication.</p>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Communication Analysis Summary</h2>
+
+  <p>
+    <strong>Detection Method:</strong>
+    TF-IDF + Logistic Regression
+  </p>
+
+  <p>
+    <strong>Analysis Status:</strong>
+    {{ report.communication.status }}
+  </p>
+
+  <p>
+    <strong>Communication Prediction:</strong>
+    {% if report.communication.prediction == "Fraudulent" %}
+      <span style="color:#dc2626;font-weight:bold;">
+        Fraudulent
+      </span>
+    {% elif report.communication.prediction == "Genuine" %}
+      <span style="color:#16a34a;font-weight:bold;">
+        Genuine
+      </span>
+    {% else %}
+      Not assessed
+    {% endif %}
+  </p>
+
+  <p>
+    <strong>ML Fraud Probability:</strong>
+    {% if report.communication.fraud_probability is not none %}
+      {{ report.communication.fraud_probability }}%
+    {% else %}
+      Not available
+    {% endif %}
+  </p>
+
+  <div class="divider"></div>
+
+  <h3>Analysis Details</h3>
+
+  <p class="muted">
+    {{ report.communication.message }}
+  </p>
+
+  <p class="muted">
+    This result is generated by a separate communication
+    classification model. It is displayed independently
+    and does not change the overall risk score.
+  </p>
+</section>
+
+<!-- RECOMMENDATIONS -->
+
+<section class="panel advice-panel">
+  <div class="eyebrow">SAFETY GUIDANCE</div>
+  <h2>Recommended Actions</h2>
+
+  {% if report.content.advice %}
+    <ul class="advice">
+      {% for item in report.content.advice %}
+        <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No additional recommendations available.</p>
+  {% endif %}
+</section>
+
+<!-- COMPANY INFORMATION -->
+
+
+<section class="section-heading">
+  <div>
+    <div class="eyebrow">ORGANIZATION CHECK</div>
+    <h2>Company Information</h2>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>{{ report.company }}</h2>
+
+  <p class="muted">
+    Compare the company name and sender domain before trusting an offer.
+  </p>
+
+  <h3>Company Authenticity Check</h3>
+
+  <p>
+    <strong>Verification Status:</strong>
+    {{ report.company_check.status }}
+  </p>
+
+  <p>{{ report.company_check.message }}</p>
+
+  {% if report.company_check.sender_domain %}
+    <p>
+      <strong>Recruiter Email Domain:</strong>
+      {{ report.company_check.sender_domain }}
+    </p>
+  {% endif %}
+
+  {% if report.company_check.official_domain %}
+    <p>
+      <strong>Domain Used for Comparison:</strong>
+      {{ report.company_check.official_domain }}
+    </p>
+  {% endif %}
+
+  {% if report.company_check.warning_type %}
+    <hr>
+
+    <h3>Recruiter Email Analysis</h3>
+
+    <p>
+      <strong>Email Classification:</strong>
+      {{ report.company_check.warning_type }}
+    </p>
+
+    <p>
+      <strong>Email Risk Level:</strong>
+      {{ report.company_check.risk_level }}
+    </p>
+
+    {% if report.company_check.match == true %}
+      <p>
+        <strong>Domain Comparison:</strong>
+        Official domain match
+      </p>
+    {% elif report.company_check.match == false %}
+      <p>
+        <strong>Domain Comparison:</strong>
+        Domain mismatch
+      </p>
+    {% endif %}
+
+    {% if report.company_check.reasons %}
+      <h4>Detected Warning Signs</h4>
+
+      <ul>
+        {% for reason in report.company_check.reasons %}
+          <li>{{ reason }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% if report.company_check.advice %}
+      <h4>Safety Recommendations</h4>
+
+      <ul>
+        {% for item in report.company_check.advice %}
+          <li>{{ item }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endif %}
+
+  {% if report.company_check.lookup %}
+    <hr>
+
+    <h3>Independent Company Website Lookup</h3>
+
+    <p>
+      <strong>Lookup Status:</strong>
+      {{ report.company_check.lookup.status }}
+    </p>
+
+    {% if report.company_check.lookup.official_website %}
+      <p>
+        <strong>Website found:</strong>
+        <a href="{{ report.company_check.lookup.official_website }}"
+           target="_blank"
+           rel="noopener noreferrer">
+          {{ report.company_check.lookup.official_website }}
+        </a>
+      </p>
+
+      <p>
+        <strong>Wikidata ID:</strong>
+        {{ report.company_check.lookup.entity_id }}
+      </p>
+    {% endif %}
+
+    <p>{{ report.company_check.lookup.message }}</p>
+  {% endif %}
+
+</section>
+
+  
+
+<!-- SENDER ANALYSIS -->
+
+<section class="section-heading">
+  <div>
+    <div class="eyebrow">RECRUITER AUTHENTICATION</div>
+    <h2>Sender Email Analysis</h2>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Sender Information</h2>
+
+  <p><strong>Email address:</strong> {{ report.sender }}</p>
+  <p><strong>Detected domain:</strong> {{ report.sender_check.domain or "Not available" }}</p>
+  <p><strong>Sender risk score:</strong> {{ report.sender_check.score }}/100</p>
+  <p><strong>Sender assessment:</strong> {{ report.sender_check.level }}</p>
+
+  <h3>Sender Warning Signs</h3>
+
+  {% if report.sender_check.reasons %}
+    <ul class="advice">
+      {% for reason in report.sender_check.reasons %}
+        <li>{{ reason }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No sender warning findings were returned.</p>
+  {% endif %}
+
+  {% if report.sender_check.advice %}
+    <h3>Sender Safety Recommendations</h3>
+    <ul class="advice">
+      {% for item in report.sender_check.advice %}
+        <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>
+
+<!-- FILE AND TEXT INFORMATION -->
+
+<section class="section-heading">
+  <div>
+    <div class="eyebrow">INPUT DETAILS</div>
+    <h2>Submitted Information</h2>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Uploaded Document</h2>
+
+  <p><strong>Filename:</strong> {{ report.file or "No file uploaded" }}</p>
+
+  <h3>Extracted Text Preview</h3>
+
+  {% if report.text_preview %}
+    <p style="white-space:pre-wrap;overflow-wrap:anywhere">{{ report.text_preview }}</p>
+  {% else %}
+    <p class="muted">No text preview is available.</p>
+  {% endif %}
+</section>
+
+<!-- RECOMMENDED JOB OPPORTUNITIES -->
+
+<section class="section-heading">
+  <div>
+    <div class="eyebrow">CAREER OPPORTUNITIES</div>
+    <h2>Recommended Job Opportunities</h2>
+  </div>
+</section>
+
+<section class="panel">
+  {% if recommendations and recommendations.jobs %}
+
+    <p class="muted">
+      Explore opportunities related to the detected company.
+      Always verify vacancies on the company's official careers website.
+    </p>
+
+    {% for job in recommendations.jobs %}
+      <div class="recommendation-card">
+        <h3>{{ job.title }}</h3>
+
+        <p><strong>Company:</strong> {{ job.company }}</p>
+
+        <p><strong>Source:</strong> {{ job.source }}</p>
+
+        <a href="{{ job.apply_url }}"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="button">
+          Search Opportunities →
+        </a>
+      </div>
+    {% endfor %}
+
+  {% else %}
+
+    <p class="muted">
+      Company information was not available.
+      Enter a company name to receive company-based job recommendations.
+    </p>
+
+  {% endif %}
+</section>
+
+
+<!-- SAFETY DISCLAIMER -->
+
+<div class="notice">
+  <strong>Important Safety Reminder</strong>
+  <p>Never pay registration, processing or recruitment fees without independently verifying the organization. Never share OTPs, passwords or sensitive banking information with recruiters.</p>
+  <p>This application provides screening support. Its results are not a definitive fraud verdict or a guarantee of authenticity.</p>
+</div>
+
+<!-- NAVIGATION -->
+
+<div class="form-bottom" style="margin-top:25px">
+  <a href="{{ url_for('index') }}" class="button">← Analyze Another Offer</a>
+  <a href="{{ url_for('history') }}" class="button secondary">View History →</a>
+</div>
+
+{% endblock %}
+

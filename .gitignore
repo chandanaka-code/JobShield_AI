@@ -1,9 +1,23 @@
 __pycache__/
-*.py[cod]
-.venv/
-venv/
+*.pyc
 .env
+.env.*
+!.env.example
+venv/
+.venv/
+uploads/
+instance/
+*.db
+*.sqlite3
+models/*_backup.joblib
+models/*_backup.json
+.vscode/
+# Private analysis history
 data/history.json
-uploads/*
-!uploads/.gitkeep
-data/company_master_data_2026-10-28_part4.csv
+
+# Uploaded documents
+uploads/
+
+# Backup models
+models/*_backup.joblib
+models/*_backup.json

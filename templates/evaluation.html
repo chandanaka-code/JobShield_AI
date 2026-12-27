@@ -1,9 +1,280 @@
+
 {% extends "base.html" %}
+
 {% block title %}Evaluation · JobShield AI{% endblock %}
+
 {% block content %}
-<div class="breadcrumb"><a href="{{ url_for('index') }}">Dashboard</a> / Evaluation</div>
-<div class="page-title"><div class="eyebrow">MODULE 05</div><h1>Model evaluation</h1><p>Metrics from a tiny built-in demonstration set, included to illustrate how evaluation works.</p></div>
-<div class="notice"><b>Important limitation:</b> these are not validated model results. This starter project uses rule-based warning-signal screening rather than a trained ML classifier.</div>
-<div class="metric-grid"><div class="panel metric"><small>DEMO ACCURACY</small><strong>{{ metrics.accuracy }}</strong><p>Correct predictions / examples</p></div><div class="panel metric"><small>DEMO PRECISION</small><strong>{{ metrics.precision }}</strong><p>Positive predictions that were correct</p></div><div class="panel metric"><small>DEMO RECALL</small><strong>{{ metrics.recall }}</strong><p>Positive examples detected</p></div><div class="panel metric"><small>DEMO F1 SCORE</small><strong>{{ metrics.f1 }}</strong><p>Harmonic mean of precision and recall</p></div></div>
-<section class="panel"><div class="eyebrow">CONFUSION COUNTS</div><div class="counts"><div><small>True positives</small><strong>{{ metrics.tp }}</strong></div><div><small>True negatives</small><strong>{{ metrics.tn }}</strong></div><div><small>False positives</small><strong>{{ metrics.fp }}</strong></div><div><small>False negatives</small><strong>{{ metrics.fn }}</strong></div></div><p class="muted">{{ metrics.note }}</p></section>
+
+<!-- PAGE HEADER -->
+
+<div class="breadcrumb">
+    <a href="{{ url_for('index') }}">Dashboard</a> / Evaluation
+</div>
+
+<div class="page-title">
+    <div class="eyebrow">MODULE 05</div>
+    <h1>Machine Learning Model Evaluation</h1>
+    <p>
+        Performance evaluation of the JobShield AI fraud detection
+        model using the EMSCAD job posting dataset.
+    </p>
+</div>
+
+
+<!-- MODEL INFORMATION -->
+
+<section class="panel">
+
+    <div class="eyebrow">MODEL INFORMATION</div>
+
+    <h2>Job Fraud Detection Model</h2>
+
+    <p><strong>Dataset:</strong> EMSCAD</p>
+    <p><strong>Algorithm:</strong> Logistic Regression</p>
+    <p><strong>Feature Extraction:</strong> TF-IDF (Unigrams and Bigrams)</p>
+    <p><strong>Class Handling:</strong> Balanced Class Weights</p>
+    <p><strong>Training Method:</strong> Stratified 80:20 Train-Test Split</p>
+    <p><strong>Total Dataset Records:</strong> 17,880</p>
+    <p><strong>Genuine Job Postings:</strong> 17,014</p>
+    <p><strong>Fraudulent Job Postings:</strong> 866</p>
+    <p><strong>Test Samples:</strong> {{ metrics.test_samples }}</p>
+
+</section>
+
+
+<!-- OVERALL PERFORMANCE -->
+
+<section class="section-heading">
+    <div>
+        <div class="eyebrow">PERFORMANCE ANALYSIS</div>
+        <h2>Overall Model Performance</h2>
+    </div>
+</section>
+
+<div class="metric-grid">
+
+    <div class="panel metric">
+        <small>ACCURACY</small>
+        <strong>{{ metrics.accuracy }}</strong>
+        <p>Overall correct predictions</p>
+    </div>
+
+    <div class="panel metric">
+        <small>MACRO PRECISION</small>
+        <strong>{{ metrics.macro_precision }}</strong>
+        <p>Average precision across classes</p>
+    </div>
+
+    <div class="panel metric">
+        <small>MACRO RECALL</small>
+        <strong>{{ metrics.macro_recall }}</strong>
+        <p>Average recall across classes</p>
+    </div>
+
+    <div class="panel metric">
+        <small>MACRO F1-SCORE</small>
+        <strong>{{ metrics.macro_f1 }}</strong>
+        <p>Average F1-score across classes</p>
+    </div>
+
+</div>
+
+
+<!-- CLASSIFICATION REPORT -->
+
+<section class="section-heading">
+    <div>
+        <div class="eyebrow">CLASSIFICATION REPORT</div>
+        <h2>Class-wise Performance</h2>
+    </div>
+</section>
+
+<section class="panel">
+
+    <div style="overflow-x:auto">
+
+        <table style="width:100%; border-collapse:collapse; text-align:center;">
+
+            <thead>
+                <tr>
+                    <th style="padding:12px; text-align:left;">Class</th>
+                    <th style="padding:12px;">Precision</th>
+                    <th style="padding:12px;">Recall</th>
+                    <th style="padding:12px;">F1-Score</th>
+                    <th style="padding:12px;">Support</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <tr>
+                    <td style="padding:12px; text-align:left;">
+                        <strong>Genuine</strong>
+                    </td>
+
+                    <td>{{ metrics.genuine_precision }}</td>
+                    <td>{{ metrics.genuine_recall }}</td>
+                    <td>{{ metrics.genuine_f1 }}</td>
+                    <td>{{ metrics.genuine_support }}</td>
+                </tr>
+
+                <tr>
+                    <td style="padding:12px; text-align:left;">
+                        <strong>Fraudulent</strong>
+                    </td>
+
+                    <td>{{ metrics.fraud_precision }}</td>
+                    <td>{{ metrics.fraud_recall }}</td>
+                    <td>{{ metrics.fraud_f1 }}</td>
+                    <td>{{ metrics.fraud_support }}</td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+<!-- CONFUSION MATRIX -->
+
+<section class="section-heading">
+    <div>
+        <div class="eyebrow">PREDICTION ANALYSIS</div>
+        <h2>Confusion Matrix</h2>
+    </div>
+</section>
+
+<section class="panel">
+
+    <p class="muted">
+        The confusion matrix compares actual job classifications
+        with the model's predicted classifications.
+    </p>
+
+    <div style="overflow-x:auto">
+
+        <table style="width:100%; border-collapse:collapse; text-align:center;">
+
+            <thead>
+                <tr>
+                    <th style="padding:12px;">Actual / Predicted</th>
+                    <th style="padding:12px;">Genuine</th>
+                    <th style="padding:12px;">Fraudulent</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <tr>
+                    <th style="padding:12px;">Genuine</th>
+
+                    <td style="padding:16px; background:#d1fae5;">
+                        <strong>{{ metrics.tn }}</strong>
+                        <p>True Negative</p>
+                    </td>
+
+                    <td style="padding:16px; background:#fee2e2;">
+                        <strong>{{ metrics.fp }}</strong>
+                        <p>False Positive</p>
+                    </td>
+                </tr>
+
+                <tr>
+                    <th style="padding:12px;">Fraudulent</th>
+
+                    <td style="padding:16px; background:#fee2e2;">
+                        <strong>{{ metrics.fn }}</strong>
+                        <p>False Negative</p>
+                    </td>
+
+                    <td style="padding:16px; background:#d1fae5;">
+                        <strong>{{ metrics.tp }}</strong>
+                        <p>True Positive</p>
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+<!-- CONFUSION MATRIX INTERPRETATION -->
+
+<section class="panel">
+
+    <div class="eyebrow">CONFUSION MATRIX ANALYSIS</div>
+
+    <div class="counts">
+
+        <div>
+            <small>TRUE POSITIVES</small>
+            <strong>{{ metrics.tp }}</strong>
+            <p>Fraudulent jobs correctly detected</p>
+        </div>
+
+        <div>
+            <small>TRUE NEGATIVES</small>
+            <strong>{{ metrics.tn }}</strong>
+            <p>Genuine jobs correctly identified</p>
+        </div>
+
+        <div>
+            <small>FALSE POSITIVES</small>
+            <strong>{{ metrics.fp }}</strong>
+            <p>Genuine jobs incorrectly flagged</p>
+        </div>
+
+        <div>
+            <small>FALSE NEGATIVES</small>
+            <strong>{{ metrics.fn }}</strong>
+            <p>Fraudulent jobs missed by the model</p>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- EVALUATION DISCLAIMER -->
+
+<div class="notice">
+
+    <strong>Evaluation Disclaimer</strong>
+
+    <p>
+        These metrics represent the model's performance on a
+        held-out test split of the EMSCAD dataset. They do not
+        guarantee the same performance on real-world job postings.
+    </p>
+
+    <p>
+        JobShield AI combines machine learning predictions with
+        rule-based screening and other verification checks to
+        support safer job-offer assessment.
+    </p>
+
+</div>
+
+
+<!-- NAVIGATION -->
+
+<div class="form-bottom" style="margin-top:25px">
+
+    <a href="{{ url_for('index') }}" class="button">
+        ← Back to Dashboard
+    </a>
+
+    <a href="{{ url_for('history') }}" class="button secondary">
+        View History →
+    </a>
+
+</div>
+
 {% endblock %}

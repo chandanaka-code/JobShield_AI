@@ -18,7 +18,9 @@ from pathlib import Path
 import re
 import email.utils
 import pytesseract
-
+import requests
+import joblib
+from difflib import SequenceMatcher
 pytesseract.pytesseract.tesseract_cmd = (
     r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 )
@@ -66,6 +68,9 @@ MODEL_PATH = (
     Path(__file__).resolve().parent
     / "models"
     / "job_fraud_model.joblib"
+)
+COMMUNICATION_MODEL_PATH = (
+     Path(__file__).resolve().parent / "models" / "communication_fraud_model.joblib"
 )
 COMPANY_RE = re.compile(
     r"\b([A-Z][A-Za-z0-9&.,' -]{1,70}?"
@@ -118,6 +123,18 @@ def _load_job_model():
         _ML_MODEL = None
 
     return _ML_MODEL
+_COMMUNICATION_MODEL = None
+
+def load_communication_model():
+    global _COMMUNICATION_MODEL
+
+    if _COMMUNICATION_MODEL is None:
+        if COMMUNICATION_MODEL_PATH.exists():
+            _COMMUNICATION_MODEL = joblib.load(
+                COMMUNICATION_MODEL_PATH
+            )
+
+    return _COMMUNICATION_MODEL
 
 
 def _predict_job_fraud(text):
@@ -176,19 +193,25 @@ def _domain(email_address):
     return parsed.rsplit("@", 1)[1].strip().lower().rstrip(".")
 
 
+
+
 def analyze_sender_email(
     sender_email,
     company_name="",
     official_domain="",
 ):
-    """Check an email address for potential warning signs."""
+    """Check recruiter email addresses for potential warning signs."""
+
     sender_email = (sender_email or "").strip()
     parsed = email.utils.parseaddr(sender_email)[1]
 
     reasons = []
     advice = []
     score = 0
+    domain = ""
+    domain_classification = "Not assessed"
 
+    # 1. Validate email format
     if not parsed or not re.fullmatch(
         r"[^@\s]+@[^@\s]+\.[^@\s]+",
         parsed,
@@ -196,106 +219,93 @@ def analyze_sender_email(
         reasons.append(
             "The sender address does not have a standard email format."
         )
-        score += 20
-        domain = ""
+        score = 25
 
     else:
-        domain = _domain(sender_email)
+        domain = parsed.rsplit("@", 1)[1].lower().strip()
 
-        if domain in FREE_PROVIDERS:
+        # 2. Classify the recruiter domain once
+        domain_classification = classify_recruiter_domain(
+            company_name,
+            domain,
+            official_domain,
+        )
+
+        if domain_classification == "Official domain match":
             reasons.append(
-                f"The sender uses a public email provider ({domain}), "
-                "not a company-specific domain."
+                "The sender domain matches the verified official "
+                "company domain."
             )
-            score += 12
 
-        if (
-            re.search(r"\d{3,}", domain)
-            or len(domain.split(".")[0]) > 28
-        ):
+        elif domain_classification == "Public email provider":
+            reasons.append(
+                f"The sender uses a public email provider ({domain}) "
+                "instead of a company-specific domain."
+            )
+            score += 15
+
+        elif domain_classification == "Possible lookalike domain":
+            reasons.append(
+                "The sender domain resembles the company name but "
+                "does not match its verified official domain."
+            )
+            score += 50
+
+        elif domain_classification == "Unverified external domain":
+            reasons.append(
+                "The sender domain could not be verified against "
+                "the company's official domain."
+            )
+            score += 20
+
+        # 3. Check unusual domain patterns separately
+        domain_name = domain.split(".")[0]
+
+        if re.search(r"\d{3,}", domain) or len(domain_name) > 28:
             reasons.append(
                 "The domain contains an unusual number pattern "
                 "or an unusually long name."
             )
             score += 10
 
-        recruiting_words = (
-            "internship",
-            "career",
-            "hr",
-            "recruitment",
-            "jobs",
-        )
-
-        if any(word in domain for word in recruiting_words) and company_name:
-            comp = re.sub(
-                r"[^a-z0-9]", "", company_name.lower()
-            )
-            dom = re.sub(
-                r"[^a-z0-9]", "", domain.split(".")[0]
-            )
-
-            if comp and comp[:6] not in dom and dom[:6] not in comp:
-                reasons.append(
-                    "The domain uses recruiting-related words but "
-                    "does not clearly resemble the supplied company name."
-                )
-                score += 18
-
-        if official_domain:
-            official = (
-                official_domain.lower()
-                .strip()
-                .replace("https://", "")
-                .replace("http://", "")
-                .split("/")[0]
-            )
-
-            if official.startswith("www."):
-                official = official[4:]
-
-            if (
-                domain
-                and domain != official
-                and not domain.endswith("." + official)
-            ):
-                reasons.append(
-                    f"Sender domain ({domain}) does not match "
-                    f"the supplied official domain ({official})."
-                )
-                score += 35
-
+        # 4. If no warning was detected
         if not reasons:
             reasons.append(
-                "No obvious address-format warning was found. "
+                "No obvious email-address warning was found. "
                 "This does not prove the sender is genuine."
             )
 
+    # 5. Recommendations
     if not official_domain:
         advice.append(
-            "Compare the sender domain with the company's official "
-            "website, found independently."
+            "Verify the company's official website independently "
+            "and compare its domain with the sender address."
         )
 
     advice.extend([
-        "Check the original email's SPF, DKIM, and DMARC results if available.",
-        "Do not pay fees or share OTPs, passwords, identity documents, "
-        "or bank details based only on an email.",
+        "Check SPF, DKIM and DMARC authentication results "
+        "in the original email headers.",
+        "Check whether the sender is listed on the company's "
+        "official careers or contact page.",
+        "Never share OTPs, passwords, bank details or make "
+        "payments based only on an email.",
     ])
 
     score = min(100, score)
 
+    # 6. Risk classification
     if score >= 50:
-        level = "High risk"
-    elif score >= 20:
-        level = "Needs review"
+     level = "High risk"
+    elif score >= 15:
+     level = "Needs review"
     else:
-        level = "Lower apparent risk"
+     level = "Lower apparent risk"
 
     return {
         "score": score,
         "level": level,
         "domain": domain,
+        "domain_classification": domain_classification,
         "reasons": reasons,
         "advice": advice,
     }
@@ -306,7 +316,7 @@ def analyze_sender_email(
 # --------------------------------------------------
 
 def analyze_offer(text):
-    """Analyze extracted or manually entered job-offer text."""
+    """Analyze job-offer text using ML and rule-based fraud detection."""
     text = (text or "").strip()
     lower = text.lower()
 
@@ -318,7 +328,8 @@ def analyze_offer(text):
     if not text:
         return {
             "score": 0,
-            "level": "Not assessed",
+            "level": "Not a"
+            "ssessed",
             "label": "No message text supplied",
             "reasons": [],
             "signals": [],
@@ -326,13 +337,42 @@ def analyze_offer(text):
             "ml_prediction": None,
             "ml_score": None,
         }
+    # Detect statements that explicitly say no fee is required
+    
+    fee_negation = re.search(
+    r"\b(?:there\s+(?:is|are)\s+)?"
+    r"(?:no|without|zero)\s+"
+    r"(?:(?:registration|application|processing|"
+    r"security|training)\s+)?"
+    r"fees?\b"
+    r"(?:\s*,?\s*(?:(?:and|or)\s+)?"
+    r"(?:any\s+)?"
+    r"(?:(?:registration|application|processing|"
+    r"security|training)\s+)?"
+    r"(?:fees?|payment|charges?))*"
+    r"\s+(?:is\s+|are\s+)?"
+    r"(?:required|needed|charged)\b",
+    lower
+)
 
+
+
+    # 1. Existing suspicious phrase detection
     for phrase, weight in URGENT_PHRASES:
         if phrase in lower:
+            if phrase in (
+            "registration fee",
+            "application fee",
+            "processing fee",
+            "security fee",
+            "training fee"
+        ) and fee_negation:
+             continue
             heuristic_score += weight
-            reasons.append(f"Contains the phrase “{phrase}”.")
+            reasons.append(f"Contains the phrase '{phrase}'.")
             signals.append(phrase)
 
+    # 2. Multiple links
     urls = URL_RE.findall(text)
 
     if len(urls) >= 3:
@@ -340,35 +380,83 @@ def analyze_offer(text):
         reasons.append(
             "Contains several links; inspect each destination carefully."
         )
+        signals.append("multiple links")
 
-    if (
-        re.search(r"\b(?:pay|transfer|deposit|fee)\b", lower)
-        and re.search(
-            r"\b(?:intern|job|offer|placement|recruit)\w*\b",
-            lower,
-        )
-    ):
-        heuristic_score += 10
+    # 3. Payment requests in employment context
+    payment = re.search(
+        r"\b(?:pay|payment|transfer|deposit|registration fee|"
+        r"processing fee|security fee|training fee)\b",
+        lower
+    )
+
+    employment = re.search(
+        r"\b(?:intern|internship|job|offer|placement|recruitment|"
+        r"career|hiring)\w*\b",
+        lower
+    )
+
+    if payment and employment and not fee_negation:
+        heuristic_score += 25
         reasons.append(
-            "Payment-related wording appears in an employment context."
+            "Requests payment in connection with a job or internship."
         )
+        signals.append("employment-related payment request")
+
+    # 4. Sensitive information requests
+    if re.search(r"\b(?:otp|one time password)\b", lower):
+        heuristic_score += 35
+        reasons.append(
+            "Requests an OTP. Never share OTPs with recruiters or employers."
+        )
+        signals.append("OTP request")
 
     if re.search(
-        r"\b(?:aadhaar|pan card|passport|bank account|account number|otp|password)\b",
-        lower,
+        r"\b(?:aadhaar|aadhar|pan card|bank details|bank account|"
+        r"account number|debit card|credit card|password)\b",
+        lower
     ):
-        heuristic_score += 8
+        heuristic_score += 20
         reasons.append(
-            "Requests or mentions sensitive personal or financial information."
+            "Requests sensitive personal or financial information."
         )
+        signals.append("sensitive information request")
+
+    # 5. Guaranteed placement claims
+    if re.search(
+        r"\b(?:guaranteed placement|guaranteed job|"
+        r"100% placement|sure shot placement)\b",
+        lower
+    ):
+        heuristic_score += 15
+        reasons.append(
+            "Makes an unusually strong guaranteed-placement claim."
+        )
+        signals.append("guaranteed placement")
+
+    # 6. Selection without an interview
+    if re.search(
+        r"\b(?:selected without an interview|"
+        r"no interview(?:\s+is)?\s+required|without interview)\b",
+        lower
+    ):
+        heuristic_score += 15
+        reasons.append(
+            "Claims selection without a normal interview process."
+        )
+        signals.append("selection without interview")
 
     heuristic_score = min(100, heuristic_score)
+
+    # 7. ML prediction
     ml = _predict_job_fraud(text)
 
     if ml is not None and ml["score"] is not None:
-        score = round(
+        blended_score = round(
             (heuristic_score + ml["score"]) / 2
         )
+
+        # Do not let a low ML score cancel strong warning signals.
+        score = max(heuristic_score, blended_score)
 
         ml_label = (
             "Fraudulent-like"
@@ -380,7 +468,7 @@ def analyze_offer(text):
             0,
             f"EMSCAD-trained model classified this text as {ml_label} "
             f"(model score: {ml['score']:.1f}/100; "
-            "not a calibrated probability).",
+            "not a calibrated probability)."
         )
 
         label = "Machine-learning + rule-based screening"
@@ -388,13 +476,13 @@ def analyze_offer(text):
     elif ml is not None:
         score = max(
             heuristic_score,
-            100 if ml["prediction"] == 1 else 0,
+            100 if ml["prediction"] == 1 else 0
         )
 
         reasons.insert(
             0,
             "The trained EMSCAD model was used; "
-            "probability scoring is unavailable.",
+            "probability scoring is unavailable."
         )
 
         label = "Machine-learning + rule-based screening"
@@ -405,6 +493,7 @@ def analyze_offer(text):
 
     score = max(0, min(100, int(score)))
 
+    # 8. Risk classification
     if score >= 60:
         level = "High risk"
     elif score >= 30:
@@ -418,12 +507,14 @@ def analyze_offer(text):
             "This does not establish that the offer is legitimate."
         )
 
+    # 9. Safety advice
     advice = [
         "Verify the vacancy on the company's official careers page, "
         "reached independently.",
         "Never pay an application, interview, equipment, training, "
         "or refundable security fee without independent verification.",
-        "Treat this score as a screening aid, not a probability or final verdict.",
+        "Never share OTPs, passwords or banking credentials with recruiters.",
+        "Treat this score as a screening aid, not a probability or final verdict."
     ]
 
     if ml is None:
@@ -450,16 +541,83 @@ def analyze_offer(text):
     }
 
 
+
+
 # --------------------------------------------------
 # COMPANY DOMAIN VERIFICATION
 # --------------------------------------------------
+
+def classify_recruiter_domain(
+    company_name,
+    sender_domain,
+    official_domain="",
+):
+    """Classify the relationship between recruiter and company domains."""
+
+    sender_domain = (sender_domain or "").lower().strip()
+    official_domain = (official_domain or "").lower().strip()
+
+    company_key = re.sub(
+        r"[^a-z0-9]", "", (company_name or "").lower()
+    )
+
+    # Remove common company suffixes
+    for suffix in ("limited", "ltd", "private", "pvt", "inc", "corporation"):
+        if company_key.endswith(suffix):
+            company_key = company_key[:-len(suffix)]
+
+    if not sender_domain:
+        return "Invalid or missing domain"
+
+    # 1. Exact official domain or legitimate subdomain
+    if official_domain and (
+        sender_domain == official_domain
+        or sender_domain.endswith("." + official_domain)
+    ):
+        return "Official domain match"
+
+    # 2. Public email providers
+    if sender_domain in FREE_PROVIDERS:
+        return "Public email provider"
+
+    # 3. Compare company name with domain components
+    domain_labels = sender_domain.split(".")[:-1]
+
+    domain_tokens = []
+
+    for label in domain_labels:
+        domain_tokens.extend(
+            re.split(r"[-_]", label)
+        )
+
+    for token in domain_tokens:
+        token = re.sub(r"[^a-z0-9]", "", token)
+
+        if len(token) < 4 or not company_key:
+            continue
+
+        similarity = SequenceMatcher(
+            None,
+            company_key,
+            token
+        ).ratio()
+
+        if token == company_key or similarity >= 0.78:
+            return "Possible lookalike domain"
+
+    # 4. Unrelated or third-party domain
+    return "Unverified external domain"
+
+
 
 def verify_company_domain(
     company_name="",
     official_domain="",
     sender_email="",
+    source="manual",
 ):
-    """Compare the sender domain with a user-supplied official domain."""
+    """Compare recruiter email domain with the company's listed domain."""
+
     sender_domain = _domain(sender_email)
 
     official = (
@@ -474,47 +632,315 @@ def verify_company_domain(
     if official.startswith("www."):
         official = official[4:]
 
+    warning_type = "Not assessed"
+    risk_level = "Needs review"
+    reasons = []
+    advice = []
+
     if not company_name and not official and not sender_email:
         return {
             "status": "Insufficient information",
-            "message": (
-                "Enter a company name, official domain, or sender email."
-            ),
+            "message": "Enter a company name, official domain, or sender email.",
+            "sender_domain": sender_domain,
+            "official_domain": official,
+            "match": None,
+            "warning_type": warning_type,
+            "risk_level": risk_level,
+            "reasons": reasons,
+            "advice": advice,
         }
 
     if sender_domain and official:
+
         match = (
             sender_domain == official
             or sender_domain.endswith("." + official)
         )
 
+        # Use the new domain classification helper
+        warning_type = classify_recruiter_domain(
+            company_name,
+            sender_domain,
+            official,
+        )
+
+        if warning_type == "Official domain match":
+            risk_level = "Lower apparent risk"
+
+            reasons.append(
+                "The recruiter email domain matches the verified "
+                "company website domain."
+            )
+
+            message = (
+                "The recruiter email domain matches the company website "
+                "domain. However, this does not prove the individual "
+                "recruiter is authentic."
+            )
+
+        elif warning_type == "Public email provider":
+            risk_level = "Needs review"
+
+            reasons.append(
+                f"The recruiter is using a public email provider "
+                f"({sender_domain}) instead of the verified company domain."
+            )
+
+            message = (
+                "The recruiter is using a public email provider rather "
+                "than the verified company domain. Verify the recruiter "
+                "independently."
+            )
+
+        elif warning_type == "Possible lookalike domain":
+            risk_level = "High risk"
+
+            reasons.append(
+                "The sender domain resembles the company name but "
+                "does not match its verified official domain."
+            )
+
+            message = (
+                "The sender domain may be impersonating the company. "
+                "Verify it through the company's official website "
+                "before responding."
+            )
+
+        else:
+            risk_level = "Needs review"
+
+            reasons.append(
+                "The recruiter email domain does not match "
+                "the verified company website domain."
+            )
+
+            message = (
+                "The recruiter email domain does not match the verified "
+                "company website domain. Verify the recruiter through "
+                "the company's official contact or careers page."
+            )
+
+        if re.search(r"\d{3,}", sender_domain):
+            reasons.append(
+                "The sender domain contains an unusual number pattern."
+            )
+
+        status = (
+            "Recruiter domain matches Wikidata website domain"
+            if match and source == "wikidata"
+            else (
+                "Recruiter domain does not match Wikidata website domain"
+                if source == "wikidata"
+                else (
+                    "Domain matches manually supplied value"
+                    if match
+                    else "Domain mismatch"
+                )
+            )
+        )
+
+        advice.extend([
+            "Verify the recruiter using the company's official website.",
+            "Do not pay registration fees or share OTPs, passwords, "
+            "or bank details.",
+            "Check SPF, DKIM and DMARC results in the original email "
+            "headers if available.",
+        ])
+
         return {
-            "status": (
-                "Domain matches supplied value"
-                if match
-                else "Domain mismatch"
-            ),
+            "status": status,
             "match": match,
-            "message": (
-                "The sender domain matches the official domain you entered. "
-                "This is not proof that the email is authentic."
-                if match
-                else
-                "The sender domain does not match the official domain "
-                "you entered. Confirm the official domain independently."
-            ),
+            "sender_domain": sender_domain,
+            "official_domain": official,
+            "message": message,
+            "warning_type": warning_type,
+            "risk_level": risk_level,
+            "reasons": reasons,
+            "advice": advice,
         }
 
     return {
         "status": "Manual verification required",
         "match": None,
+        "sender_domain": sender_domain,
+        "official_domain": official,
         "message": (
-            "This tool does not query a live company registry or prove "
-            "company ownership. Find the official website independently "
-            "and compare domains."
+            "No company website domain was available for comparison. "
+            "Verify the company's official website independently."
         ),
+        "warning_type": "Insufficient domain information",
+        "risk_level": "Needs review",
+        "reasons": [
+            "A complete domain comparison could not be performed."
+        ],
+        "advice": [
+            "Find the company's official website independently.",
+            "Compare its domain with the recruiter email address.",
+        ],
     }
 
+
+def lookup_company_official_website(company_name):
+    """
+    Look up a company's publicly listed website using Wikidata.
+    This is a supporting source, not proof of company ownership.
+    """
+    if not company_name or not company_name.strip():
+        return {
+            "status": "Company name missing",
+            "official_website": None,
+            "official_domain": None,
+            "message": "Enter a company name to perform lookup."
+        }
+
+    headers = {
+        "User-Agent": "JobShieldAI/1.0 (company verification project)"
+    }
+
+    try:
+        # Search for the company
+        search_response = requests.get(
+            "https://www.wikidata.org/w/api.php",
+            params={
+                "action": "wbsearchentities",
+                "search": company_name.strip(),
+                "language": "en",
+                "format": "json",
+                "type": "item",
+                "limit": 10
+            },
+            headers=headers,
+            timeout=10
+        )
+        search_response.raise_for_status()
+
+        results = search_response.json().get("search", [])
+        normalized_name = company_name.strip().casefold()
+
+        # Find matching company records
+        candidates = [
+            item for item in results
+            if (
+                item.get("label", "").strip().casefold()
+                == normalized_name
+                or item.get("label", "").strip().casefold().startswith(
+                    normalized_name
+                )
+            )
+            and any(
+                word in item.get("description", "").casefold()
+                for word in [
+                    "company",
+                    "multinational",
+                    "technology",
+                    "business",
+                    "corporation"
+                ]
+            )
+        ]
+
+        if not candidates:
+            return {
+                "status": "Company not confidently identified",
+                "official_website": None,
+                "official_domain": None,
+                "message": (
+                    "No suitable company record found. "
+                    "Use manual verification."
+                )
+            }
+
+        # Check multiple matching records for a website
+        selected_entity = None
+        selected_claims = None
+
+        for candidate in candidates:
+            entity_id = candidate["id"]
+
+            entity_response = requests.get(
+                "https://www.wikidata.org/w/api.php",
+                params={
+                    "action": "wbgetentities",
+                    "ids": entity_id,
+                    "props": "claims",
+                    "format": "json"
+                },
+                headers=headers,
+                timeout=10
+            )
+            entity_response.raise_for_status()
+
+            entity = (
+                entity_response.json()
+                .get("entities", {})
+                .get(entity_id, {})
+            )
+
+            claims = entity.get("claims", {})
+            website_claims = claims.get("P856", [])
+
+            if website_claims:
+                selected_entity = candidate
+                selected_claims = website_claims
+                break
+
+        if not selected_entity:
+            return {
+                "status": "Website not listed",
+                "official_website": None,
+                "official_domain": None,
+                "message": (
+                    "No suitable matching Wikidata company record "
+                    "lists a website. Use manual verification."
+                )
+            }
+
+        entity_id = selected_entity["id"]
+        website = selected_claims[0]["mainsnak"]["datavalue"]["value"]
+
+        if not website.startswith(("https://", "http://")):
+            website = "https://" + website
+
+        from urllib.parse import urlparse
+
+        domain = urlparse(website).hostname
+
+        if not domain:
+            raise ValueError("Invalid website returned by Wikidata")
+
+        domain = domain.lower()
+
+        if domain.startswith("www."):
+            domain = domain[4:]
+
+        return {
+            "status": "Website found in Wikidata",
+            "official_website": website,
+            "official_domain": domain,
+            "entity_id": entity_id,
+            "message": (
+                "A company website was found in Wikidata. "
+                "Independently confirm that it belongs to the company."
+            )
+        }
+
+    except requests.RequestException:
+        return {
+            "status": "Online lookup unavailable",
+            "official_website": None,
+            "official_domain": None,
+            "message": (
+                "Could not connect to Wikidata. Use manual verification."
+            )
+        }
+
+    except (KeyError, ValueError, TypeError):
+        return {
+            "status": "Lookup could not be completed",
+            "official_website": None,
+            "official_domain": None,
+            "message": "Use manual verification to confirm the company."
+        }
 
 # --------------------------------------------------
 # FILE TEXT EXTRACTION + OCR
@@ -624,6 +1050,46 @@ def extract_text_from_file(path):
         "Unsupported file type. Upload a TXT, PDF, DOCX, PNG, "
         "JPG, JPEG, BMP, TIF, or TIFF file."
     )
+
+def analyze_communication(message):
+    """
+    Analyze recruiter messages using the separate
+    communication fraud detection model.
+    """
+
+    model = load_communication_model()
+
+    if model is None:
+        return {
+            "status": "Model unavailable",
+            "prediction": "Not assessed",
+            "fraud_probability": None,
+            "message": "Communication model could not be loaded."
+        }
+
+    if not message or not message.strip():
+        return {
+            "status": "No message provided",
+            "prediction": "Not assessed",
+            "fraud_probability": None,
+            "message": "Enter a recruiter message for analysis."
+        }
+
+    prediction = int(model.predict([message])[0])
+
+    probabilities = model.predict_proba([message])[0]
+    fraud_probability = float(probabilities[1]) * 100
+
+    result = (
+        "Fraudulent" if prediction == 1 else "Genuine"
+    )
+
+    return {
+        "status": "Analysis completed",
+        "prediction": result,
+        "fraud_probability": round(fraud_probability, 2),
+        "message": "Communication message analyzed successfully."
+    }
 
 
 # --------------------------------------------------

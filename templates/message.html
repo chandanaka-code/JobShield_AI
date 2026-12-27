@@ -1,0 +1,126 @@
+
+{% extends "base.html" %}
+
+{% block title %}Spam Message Detection | JobShield AI{% endblock %}
+
+{% block content %}
+
+<section class="page-title">
+    <p class="eyebrow">MESSAGE SECURITY</p>
+    <h1>Spam Message Detection</h1>
+    <p class="muted">
+        Analyze recruiter messages, SMS and suspicious communications
+        to identify possible spam or fraudulent messages.
+    </p>
+</section>
+
+<div class="panel">
+    <div class="section-heading">
+        <div>
+            <h2>Analyze a Message</h2>
+            <p class="muted">
+                Enter the message you received below.
+            </p>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('message_check') }}">
+        <div class="field">
+            <label for="message">Message content</label>
+            <textarea
+                id="message"
+                name="message"
+                rows="7"
+                placeholder="Paste the recruiter message, SMS or email content here..."
+                required
+            >{{ message }}</textarea>
+        </div>
+
+        <div class="form-bottom">
+            <p class="muted">
+                Do not share passwords, OTPs or confidential information.
+            </p>
+            <button type="submit" class="button">
+                Analyze Message
+            </button>
+        </div>
+    </form>
+</div>
+
+{% if result %}
+<div class="panel result-box">
+    <p class="eyebrow">ANALYSIS RESULT</p>
+    <h2>Message Classification</h2>
+
+    {% if result.prediction == "SPAM" %}
+        <h2 style="color: var(--red);">
+            ⚠ SPAM MESSAGE DETECTED
+        </h2>
+        <p class="muted">
+            The model identified suspicious patterns in this message.
+            Avoid clicking unknown links or sharing personal information.
+        </p>
+    {% else %}
+        <h2 style="color: var(--green);">
+            ✓ HAM — NOT CLASSIFIED AS SPAM
+        </h2>
+        <p class="muted">
+            The model did not identify strong spam patterns.
+            Still verify the sender before trusting the message.
+        </p>
+    {% endif %}
+
+    <div class="divider"></div>
+
+    <div class="metric-grid">
+        <div class="metric-card">
+            <p class="muted">Prediction</p>
+            <h3>{{ result.prediction }}</h3>
+        </div>
+
+        <div class="metric-card">
+            <p class="muted">Spam Score</p>
+            <h3>{{ result.spam_score }}%</h3>
+        </div>
+
+        <div class="metric-card">
+            <p class="muted">Suspicion Level</p>
+            <h3>{{ result.level }}</h3>
+        </div>
+    </div>
+
+    <div style="margin-top: 24px;">
+        <div style="display:flex; justify-content:space-between; gap:12px;">
+            <strong>Spam score indicator</strong>
+            <strong>{{ result.spam_score }}%</strong>
+        </div>
+
+        <div style="height:10px; background:var(--line); border-radius:20px; overflow:hidden; margin-top:10px;">
+            <div style="
+                width:{{ [[result.spam_score|float, 0]|max, 100]|min }}%;
+                height:100%;
+                background:{% if result.prediction == 'SPAM' %}var(--red){% else %}var(--teal){% endif %};
+                border-radius:20px;
+            "></div>
+        </div>
+
+        <p class="muted" style="margin-top:12px;">
+            This is a model-estimated spam score, not a guarantee that a message is safe or fraudulent.
+        </p>
+    </div>
+
+    <div class="divider"></div>
+
+    <h3>Submitted Message</h3>
+    <p class="muted" style="white-space:pre-wrap;">{{ result.message }}</p>
+</div>
+{% endif %}
+
+<div class="notice" style="margin-top:20px;">
+    <strong>Safety reminder:</strong>
+    Never pay registration fees to secure an internship without independent
+    verification. Never share OTPs, passwords or banking credentials.
+</div>
+
+{% endblock %}
+

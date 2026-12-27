@@ -1,91 +1,233 @@
 
-from pathlib import Path
-import pandas as pd
+import json
 import joblib
+import pandas as pd
 
-from sklearn.model_selection import train_test_split
-from sklearn.pipeline import Pipeline, FeatureUnion
+from pathlib import Path
+
+from sklearn.model_selection import (
+    train_test_split,
+    GridSearchCV,
+    StratifiedKFold
+)
+
 from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.pipeline import Pipeline
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import classification_report, confusion_matrix
 
-ROOT = Path(__file__).resolve().parent
-DATA = ROOT / "dataset" / "emscad.csv.csv"
-MODEL_DIR = ROOT / "models"
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    confusion_matrix
+)
+
+# -------------------------------
+# 1. Project paths
+# -------------------------------
+
+BASE_DIR = Path(__file__).resolve().parent
+DATA_PATH = BASE_DIR / "dataset" / "emscad_cleaned.csv"
+MODEL_DIR = BASE_DIR / "models"
+
 MODEL_PATH = MODEL_DIR / "job_fraud_model.joblib"
+EVALUATION_PATH = MODEL_DIR / "evaluation_metrics.json"
 
-# Load the dataset
-df = pd.read_csv(DATA)
+MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
-required = {"title", "description", "fraudulent"}
-missing = required - set(df.columns)
-if missing:
-    raise ValueError(f"Missing required columns: {sorted(missing)}")
 
-# Combine available job-related text fields
-text_columns = [
-    "title", "description", "requirements",
-    "company_profile", "benefits"
+# -------------------------------
+# 2. Load dataset
+# -------------------------------
+
+print("Loading EMSCAD dataset...")
+
+df = pd.read_csv(DATA_PATH)
+
+required_columns = [
+    "title",
+    "description",
+    "fraudulent"
 ]
-text_columns = [c for c in text_columns if c in df.columns]
 
-df["combined_text"] = (
-    df[text_columns]
-    .fillna("")
-    .astype(str)
-    .agg(" ".join, axis=1)
-    .str.strip()
+for column in required_columns:
+    if column not in df.columns:
+        raise ValueError(
+            f"Required column missing: {column}"
+        )
+
+df = df.fillna("")
+
+text_columns = [
+    "title",
+    "description",
+    "requirements",
+    "company_profile",
+    "benefits"
+]
+
+available_columns = [
+    column for column in text_columns
+    if column in df.columns
+]
+
+X = df[available_columns].astype(str).agg(
+    " ".join,
+    axis=1
 )
 
-df = df[df["combined_text"].ne("")].copy()
-df["fraudulent"] = pd.to_numeric(
-    df["fraudulent"], errors="coerce"
-)
-df = df.dropna(subset=["fraudulent"])
-df = df[df["fraudulent"].isin([0, 1])]
-df["fraudulent"] = df["fraudulent"].astype(int)
+y = df["fraudulent"].astype(int)
 
-X = df["combined_text"]
-y = df["fraudulent"]
-
-if y.nunique() != 2 or y.value_counts().min() < 2:
-    raise ValueError("The dataset needs examples of both classes.")
+print("\nDataset distribution:")
+print(y.value_counts())
+# -------------------------------
+# 3. Train-test split
+# -------------------------------
 
 X_train, X_test, y_train, y_test = train_test_split(
-    X, y,
+    X,
+    y,
     test_size=0.20,
     random_state=42,
     stratify=y
 )
 
-model = Pipeline([
-    ("features", TfidfVectorizer(
-        lowercase=True,
-        strip_accents="unicode",
-        ngram_range=(1, 2),
-        max_features=150000,
-        sublinear_tf=True,
-        min_df=2
-    )),
-    ("classifier", LogisticRegression(
-        max_iter=1000,
-        class_weight="balanced",
-        random_state=42
-    ))
+# -------------------------------
+# 4. Create ML pipeline
+# -------------------------------
+
+pipeline = Pipeline([
+    (
+        "tfidf",
+        TfidfVectorizer(
+            stop_words="english",
+            max_features=150000,
+            ngram_range=(1, 2),
+            sublinear_tf=True
+        )
+    ),
+    (
+        "classifier",
+        LogisticRegression(
+            class_weight="balanced",
+            max_iter=1000,
+            random_state=42
+        )
+    )
 ])
 
-model.fit(X_train, y_train)
-predictions = model.predict(X_test)
 
-print("\nClassification report:")
-print(classification_report(
-    y_test, predictions,
+# -------------------------------
+# 5. Hyperparameter tuning
+# -------------------------------
+
+parameters = {
+    "classifier__C": [0.5, 1.0, 2.0],
+    "classifier__solver": ["liblinear", "lbfgs"]
+}
+
+cv = StratifiedKFold(
+    n_splits=3,
+    shuffle=True,
+    random_state=42
+)
+
+grid_search = GridSearchCV(
+    estimator=pipeline,
+    param_grid=parameters,
+    scoring="f1",
+    cv=cv,
+    n_jobs=-1,
+    verbose=1
+)
+
+print("\nStarting hyperparameter tuning...")
+
+grid_search.fit(X_train, y_train)
+
+best_model = grid_search.best_estimator_
+
+print("\nBest Parameters:")
+print(grid_search.best_params_)
+
+print("\nBest Cross-Validation F1 Score:")
+print(grid_search.best_score_)
+
+
+# -------------------------------
+# 6. Evaluate tuned model
+# -------------------------------
+
+predictions = best_model.predict(X_test)
+
+accuracy = accuracy_score(
+    y_test,
+    predictions
+)
+
+report = classification_report(
+    y_test,
+    predictions,
     target_names=["Genuine", "Fraudulent"],
-    zero_division=0
-))
-print("Confusion matrix:")
-print(confusion_matrix(y_test, predictions))
+    zero_division=0,
+    output_dict=True
+)
 
-MODEL_DIR.mkdir(parents=True, exist_ok=True)
-joblib.dump(model, MODEL_PATH)
-print(f"\nSaved trained model to: {MODEL_PATH}")
+cm = confusion_matrix(
+    y_test,
+    predictions
+)
+
+print("\nTuned Model Classification Report:")
+
+print(
+    classification_report(
+        y_test,
+        predictions,
+        target_names=["Genuine", "Fraudulent"],
+        zero_division=0
+    )
+)
+
+print("\nConfusion Matrix:")
+print(cm)
+
+
+# -------------------------------
+# 7. Save model
+# -------------------------------
+
+joblib.dump(
+    best_model,
+    MODEL_PATH
+)
+
+print("\nTuned model saved successfully:")
+print(MODEL_PATH)
+
+
+# -------------------------------
+# 8. Save evaluation results
+# -------------------------------
+
+evaluation_results = {
+    "accuracy": float(accuracy),
+    "classification_report": report,
+    "confusion_matrix": cm.tolist(),
+    "test_samples": int(len(y_test)),
+    "best_parameters": grid_search.best_params_,
+    "cross_validation_f1": float(grid_search.best_score_)
+}
+
+with open(
+    EVALUATION_PATH,
+    "w",
+    encoding="utf-8"
+) as file:
+    json.dump(
+        evaluation_results,
+        file,
+        indent=4
+    )
+
+print("\nEvaluation metrics saved:")
+print(EVALUATION_PATH)

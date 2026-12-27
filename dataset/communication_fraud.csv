@@ -1,0 +1,22 @@
+
+message,label
+"Congratulations! You have been selected for the internship. Pay a registration fee of Rs 1500 to confirm your position.",fraudulent
+"Send your bank account details and OTP to our recruiter to activate your internship.",fraudulent
+"You are selected without an interview. Pay the security deposit today to receive your offer letter.",fraudulent
+"Your job application is approved. Pay Rs 2000 for mandatory training before joining.",fraudulent
+"Work from home and earn Rs 50000 per month. Share your Aadhaar number and bank details immediately.",fraudulent
+"Your internship is confirmed. Transfer the processing fee to the personal UPI ID provided by our recruiter.",fraudulent
+"Pay the refundable verification fee to schedule your interview.",fraudulent
+"Your offer will be cancelled unless you share the OTP received on your phone.",fraudulent
+"Congratulations! You have been shortlisted. Make an immediate payment to reserve your position.",fraudulent
+"Send your identity documents and banking credentials through WhatsApp for salary activation.",fraudulent
+"Thank you for applying. Our recruitment team will review your application and contact shortlisted candidates.",genuine
+"Your interview has been scheduled for Monday at 10 AM. Please join using the meeting link in this email.",genuine
+"We have received your application for the software developer internship.",genuine
+"Please visit our official careers portal to check your application status.",genuine
+"Our recruitment team will contact you if your profile matches the internship requirements.",genuine
+"Your technical interview is scheduled for tomorrow. Please keep your resume ready.",genuine
+"The internship offer letter is attached. Please review the terms and joining instructions.",genuine
+"There is no registration fee or payment required to apply for this internship.",genuine
+"Please submit your resume and academic details through our official application portal.",genuine
+"We appreciate your interest. Your application is currently under review.",genuine
