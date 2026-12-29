@@ -480,3 +480,11 @@ The project source code is available on GitHub.
 https://github.com/chandanaka-code/JobShield_AI
 
 Docker configuration is included for container-basede headers in your email provider.
+
+## 🌐 Live Demo
+
+Experience JobShield AI online:
+
+**[🚀 Launch JobShield AI](https://jobshield-ai-li69.onrender.com/)**
+
+The application is deployed on Render.
