@@ -1,5 +1,16 @@
 
-from flask import Flask, render_template, request, redirect, url_for, flash
+from flask import (
+    Flask, render_template, request,
+    redirect, url_for, flash, send_file
+)
+
+from itsdangerous import (
+    URLSafeTimedSerializer,
+    BadSignature,
+    SignatureExpired
+)
+
+from report_generator import generate_pdf_report
 from werkzeug.utils import secure_filename
 from pathlib import Path
 from datetime import datetime
@@ -25,6 +36,10 @@ app = Flask(__name__)
 IS_RENDER = os.environ.get("RENDER", "").lower() == "true"
 HISTORY_ENABLED = not IS_RENDER
 app.secret_key = os.environ.get("JOBSHIELD_SECRET") or secrets.token_hex(32)
+report_serializer = URLSafeTimedSerializer(
+    app.secret_key,
+    salt="jobshield-pdf-report"
+)
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
@@ -415,11 +430,72 @@ def analyze():
     # --------------------------------------------------
     # 15. DISPLAY FINAL REPORT
     # --------------------------------------------------
+    report_token = report_serializer.dumps(record)
+
     return render_template(
-        "report.html",
-        report=record,
-        recommendations=recommendations,
-    )
+     "report.html",
+      report=record,
+      recommendations=recommendations,
+      report_token=report_token,
+)
+
+@app.route("/download-report", methods=["POST"])
+def download_report():
+
+    token = request.form.get("report_token", "")
+
+    if not token:
+        flash("No analysis report available.", "error")
+        return redirect(url_for("index"))
+
+    try:
+        report = report_serializer.loads(
+            token,
+            max_age=1800
+        )
+
+    except SignatureExpired:
+        flash(
+            "Report expired. Please analyze the offer again.",
+            "error"
+        )
+        return redirect(url_for("index"))
+
+    except BadSignature:
+        flash("Invalid report data.", "error")
+        return redirect(url_for("index"))
+
+    try:
+        pdf_buffer = generate_pdf_report(report)
+
+        filename = (
+            "JobShield_Report_"
+            + str(report.get("id", "Analysis"))
+            + ".pdf"
+        )
+
+        response = send_file(
+            pdf_buffer,
+            mimetype="application/pdf",
+            as_attachment=True,
+            download_name=filename,
+            max_age=0
+        )
+
+        response.headers["Cache-Control"] = "no-store"
+
+        return response
+
+    except Exception:
+        app.logger.exception("PDF generation failed")
+
+        flash(
+            "Unable to generate the PDF report.",
+            "error"
+        )
+
+        return redirect(url_for("index"))
+
 
 @app.route("/message-check", methods=["GET", "POST"])
 def message_check():

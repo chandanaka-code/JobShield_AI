@@ -1,7 +1,7 @@
 Flask>=3.0,<4.0
 pypdf>=4.0
 python-docx>=1.1
-Pillow>=10.0
+Pillow==12.1.1
 pytesseract>=0.3.10
 PyMuPDF==2.3
 scikit-learn==1.9.0
@@ -12,3 +12,6 @@ joblib==1.5.3
 requests==2.32.5
 matplotlib==3.11.2
 gunicorn
+reportlab==4.4.9
+
+

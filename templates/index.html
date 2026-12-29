@@ -4,203 +4,1037 @@
 
 {% block content %}
 
-<section class="hero">
-  <div>
-    <div class="eyebrow">INTERNSHIP & JOB SAFETY PLATFORM</div>
-    <h1>Make your next career move<br><span>with confidence.</span></h1>
-    <p>Screen internship offers, recruiter messages, sender addresses and documents before you respond.</p>
-    <div class="hero-tags">
-      <span>✓ Explainable checks</span>
-      <span>✓ ML-powered detection</span>
-      <span>✓ Sender analysis</span>
+<!-- ==================== WELCOME BANNER ==================== -->
+
+<section class="hero dashboard-hero">
+
+  <div class="hero-content">
+
+    <div class="eyebrow">
+      <i class="fa-solid fa-shield-halved"></i>
+      AI-POWERED RECRUITMENT SAFETY
     </div>
+
+    <h1>
+      Your career deserves<br>
+      <span>a safer beginning.</span>
+    </h1>
+
+    <p>
+      Detect suspicious internship offers, verify recruiters
+      and analyze recruitment documents with intelligent
+      fraud screening.
+    </p>
+
+    <div class="hero-actions">
+
+      <a href="#offer-analysis" class="button hero-button">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        Analyze Job Offer
+        <i class="fa-solid fa-arrow-right"></i>
+      </a>
+
+      <a href="{{ url_for('company_check') }}"
+         class="hero-secondary">
+        <i class="fa-solid fa-building-shield"></i>
+        Verify Company
+      </a>
+
+    </div>
+
+    <div class="hero-tags">
+      <span>
+        <i class="fa-solid fa-circle-check"></i>
+        ML-powered detection
+      </span>
+      <span>
+        <i class="fa-solid fa-circle-check"></i>
+        Explainable results
+      </span>
+      <span>
+        <i class="fa-solid fa-circle-check"></i>
+        Multi-format support
+      </span>
+    </div>
+
   </div>
+
   <div class="hero-art">
-    <div class="shield">✓</div>
+
     <div class="orbit orbit1"></div>
     <div class="orbit orbit2"></div>
-    <span class="art-label">TRUST, VERIFIED</span>
+    <div class="orbit orbit3"></div>
+
+    <div class="shield">
+      <i class="fa-solid fa-shield-halved"></i>
+    </div>
+
+    <div class="floating-icon floating-icon-one">
+      <i class="fa-solid fa-envelope-circle-check"></i>
+    </div>
+
+    <div class="floating-icon floating-icon-two">
+      <i class="fa-solid fa-file-shield"></i>
+    </div>
+
+    <div class="floating-icon floating-icon-three">
+      <i class="fa-solid fa-fingerprint"></i>
+    </div>
+
+    <span class="art-label">INTELLIGENT PROTECTION</span>
+
   </div>
+
 </section>
 
-<section class="stats">
+
+<!-- ==================== FEATURE CARDS ==================== -->
+
+<section class="stats dashboard-stats">
+
   <div class="stat">
-    <span class="stat-icon">▤</span>
-    <div><small>ANALYSES SAVED</small><strong>{{ total }}</strong><p>On this device</p></div>
+
+    <span class="stat-icon icon-teal">
+      <i class="fa-solid fa-brain"></i>
+    </span>
+
+    <div>
+      <small>FRAUD SCREENING</small>
+      <strong>AI + Rules</strong>
+      <p>Intelligent risk analysis</p>
+    </div>
+
   </div>
+
   <div class="stat">
-    <span class="stat-icon">◎</span>
-    <div><small>INPUT OPTIONS</small><strong>6</strong><p>Text, email and files</p></div>
+
+    <span class="stat-icon icon-blue">
+      <i class="fa-solid fa-microchip"></i>
+    </span>
+
+    <div>
+      <small>MACHINE LEARNING</small>
+      <strong>3 Models</strong>
+      <p>Offer, communication and spam</p>
+    </div>
+
   </div>
+
   <div class="stat">
-    <span class="stat-icon">◇</span>
-    <div><small>SCREENING MODE</small><strong>AI + Rules</strong><p>Explainable results</p></div>
+
+    <span class="stat-icon icon-purple">
+      <i class="fa-solid fa-file-lines"></i>
+    </span>
+
+    <div>
+      <small>DOCUMENT SUPPORT</small>
+      <strong>Smart OCR</strong>
+      <p>Images and scanned PDFs</p>
+    </div>
+
   </div>
+
+  <div class="stat">
+
+    <span class="stat-icon icon-orange">
+      <i class="fa-solid fa-envelope-circle-check"></i>
+    </span>
+
+    <div>
+      <small>RECRUITER CHECK</small>
+      <strong>Email & Domain</strong>
+      <p>Company comparison</p>
+    </div>
+
+  </div>
+
 </section>
 
-<div class="section-heading">
+
+<!-- ==================== ANALYSIS HEADING ==================== -->
+
+<section class="section-heading" id="offer-analysis">
+
   <div>
-    <div class="eyebrow">START A NEW CHECK</div>
-    <h2>Analyze an internship offer</h2>
-    <p>Enter the offer details or upload a recruitment document.</p>
+
+    <div class="eyebrow">INTELLIGENT SCREENING</div>
+
+    <h2>Analyze a job offer</h2>
+
+    <p>
+      Submit recruitment information to identify potential
+      fraud indicators.
+    </p>
+
   </div>
-  <span class="step-pill">01 / ANALYZE</span>
+
+  <span class="step-pill">
+    <i class="fa-solid fa-shield-halved"></i>
+    Fraud Screening
+  </span>
+
+</section>
+
+
+<!-- ==================== MAIN DASHBOARD GRID ==================== -->
+
+<div class="dashboard-grid">
+
+  <!-- ANALYSIS FORM -->
+
+  <form class="panel analysis-form"
+        id="analysisForm"
+        action="{{ url_for('analyze') }}"
+        method="post"
+        enctype="multipart/form-data">
+
+    <div class="panel-heading">
+
+      <div class="panel-heading-icon">
+        <i class="fa-solid fa-file-shield"></i>
+      </div>
+
+      <div>
+        <h3>Recruitment details</h3>
+        <p>Provide the information available to you.</p>
+      </div>
+
+    </div>
+
+    <div class="form-grid">
+
+      <!-- COMPANY NAME -->
+
+      <div class="field">
+
+        <label for="company_name">
+          <i class="fa-regular fa-building"></i>
+          Company name
+          <span>OPTIONAL</span>
+        </label>
+
+        <input id="company_name"
+               name="company_name"
+               placeholder="e.g. Infosys">
+
+      </div>
+
+
+      <!-- RECRUITER EMAIL -->
+
+      <div class="field">
+
+        <label for="sender_email">
+          <i class="fa-regular fa-envelope"></i>
+          Recruiter email
+          <span>OPTIONAL</span>
+        </label>
+
+        <input id="sender_email"
+               name="sender_email"
+               type="text"
+               placeholder="hr@example.com">
+
+        <small>
+          Detect suspicious sender and domain patterns.
+        </small>
+
+      </div>
+
+
+      <!-- OFFICIAL DOMAIN -->
+
+      <div class="field full">
+
+        <label for="official_domain">
+          <i class="fa-solid fa-globe"></i>
+          Official company domain
+          <span>OPTIONAL</span>
+        </label>
+
+        <input id="official_domain"
+               name="official_domain"
+               placeholder="e.g. infosys.com">
+
+        <small>
+          Enter a domain you independently confirmed,
+          or leave it blank for automatic lookup.
+        </small>
+
+      </div>
+
+
+      <!-- OFFER TEXT -->
+
+      <div class="field full">
+
+        <label for="offer_text">
+          <i class="fa-solid fa-align-left"></i>
+          Job description or recruiter message
+        </label>
+
+        <textarea id="offer_text"
+                  name="offer_text"
+                  rows="8"
+                  placeholder="Paste the internship offer, job description, recruitment email or suspicious message here..."></textarea>
+
+        <div class="textarea-footer">
+
+          <small>
+            Include relevant recruitment details.
+          </small>
+
+          <small id="characterCount">0 characters</small>
+
+        </div>
+
+      </div>
+
+
+      <!-- FILE UPLOAD -->
+
+      <div class="field full">
+
+        <label for="offer_file">
+          <i class="fa-solid fa-paperclip"></i>
+          Upload recruitment document
+          <span>OPTIONAL</span>
+        </label>
+
+        <div class="upload upload-zone" id="uploadZone">
+
+          <input id="offer_file"
+                 name="offer_file"
+                 type="file"
+                 accept=".txt,.pdf,.docx,.png,.jpg,.jpeg,.eml">
+
+          <div class="upload-icon">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </div>
+
+          <h4>Drag and drop your document here</h4>
+
+          <p>
+            or
+            <button type="button"
+                    class="browse-button"
+                    id="browseButton">
+              Browse files
+            </button>
+          </p>
+
+          <div class="file-types">
+            <span>PDF</span>
+            <span>DOCX</span>
+            <span>TXT</span>
+            <span>PNG</span>
+            <span>JPG</span>
+            <span>EML</span>
+          </div>
+
+          <small>
+            Maximum request size: 10 MB
+          </small>
+
+        </div>
+
+        <div class="selected-file"
+             id="selectedFile"
+             hidden>
+
+          <i class="fa-solid fa-file-circle-check"></i>
+
+          <span id="fileName"></span>
+
+          <button type="button"
+                  id="removeFile"
+                  aria-label="Remove selected file">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+
+        </div>
+
+        <small id="fileError"
+               class="file-error"
+               role="alert"></small>
+
+      </div>
+
+    </div>
+
+
+    <!-- SUBMIT AREA -->
+
+    <div class="form-bottom">
+
+      <div class="privacy-note">
+        <i class="fa-solid fa-lock"></i>
+        Uploaded files are removed after processing.
+        Avoid sharing unnecessary personal information.
+      </div>
+
+      <div class="form-actions">
+
+        <button type="reset" class="button-outline">
+          <i class="fa-solid fa-rotate-left"></i>
+          Reset
+        </button>
+
+        <button class="button analyze-button"
+                id="analyzeButton"
+                type="submit">
+
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>Analyze Offer</span>
+          <i class="fa-solid fa-arrow-right"></i>
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </form>
+
+
+  <!-- ==================== RIGHT SIDEBAR ==================== -->
+
+  <aside class="dashboard-aside">
+
+    <!-- QUICK ACTIONS -->
+
+    <section class="panel quick-actions">
+
+      <div class="aside-heading">
+        <i class="fa-solid fa-bolt"></i>
+        <h3>Quick actions</h3>
+      </div>
+
+      <a class="quick-action"
+         href="{{ url_for('message_check') }}">
+
+        <span class="quick-icon icon-blue">
+          <i class="fa-solid fa-message"></i>
+        </span>
+
+        <div>
+          <strong>Message Checker</strong>
+          <small>Detect suspicious messages</small>
+        </div>
+
+        <i class="fa-solid fa-chevron-right"></i>
+
+      </a>
+
+      <a class="quick-action"
+         href="{{ url_for('company_check') }}">
+
+        <span class="quick-icon icon-teal">
+          <i class="fa-solid fa-building-shield"></i>
+        </span>
+
+        <div>
+          <strong>Company Verification</strong>
+          <small>Check recruiter domains</small>
+        </div>
+
+        <i class="fa-solid fa-chevron-right"></i>
+
+      </a>
+
+      <a class="quick-action"
+         href="{{ url_for('evaluation') }}">
+
+        <span class="quick-icon icon-purple">
+          <i class="fa-solid fa-chart-simple"></i>
+        </span>
+
+        <div>
+          <strong>Model Performance</strong>
+          <small>Explore evaluation metrics</small>
+        </div>
+
+        <i class="fa-solid fa-chevron-right"></i>
+
+      </a>
+
+    </section>
+
+
+    <!-- HOW IT WORKS -->
+
+    <section class="panel process-card">
+
+      <div class="aside-heading">
+        <i class="fa-solid fa-diagram-project"></i>
+        <h3>How it works</h3>
+      </div>
+
+      <div class="process-step">
+
+        <span class="process-number">01</span>
+
+        <div>
+          <strong>Submit information</strong>
+          <p>Enter offer text or upload a document.</p>
+        </div>
+
+      </div>
+
+      <div class="process-step">
+
+        <span class="process-number">02</span>
+
+        <div>
+          <strong>AI screening</strong>
+          <p>ML models and rules identify warning signs.</p>
+        </div>
+
+      </div>
+
+      <div class="process-step">
+
+        <span class="process-number">03</span>
+
+        <div>
+          <strong>Recruiter verification</strong>
+          <p>Compare email and company domains.</p>
+        </div>
+
+      </div>
+
+      <div class="process-step">
+
+        <span class="process-number">04</span>
+
+        <div>
+          <strong>Review your report</strong>
+          <p>Understand risk indicators and safety advice.</p>
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- SAFETY TIPS -->
+
+    <section class="safety-card">
+
+      <div class="aside-heading">
+        <i class="fa-solid fa-shield-heart"></i>
+        <h3>Stay safe while applying</h3>
+      </div>
+
+      <ul class="safety-list">
+
+        <li>
+          <i class="fa-solid fa-circle-check"></i>
+          Never pay recruitment or registration fees.
+        </li>
+
+        <li>
+          <i class="fa-solid fa-circle-check"></i>
+          Never share passwords or OTPs.
+        </li>
+
+        <li>
+          <i class="fa-solid fa-circle-check"></i>
+          Verify official company career pages.
+        </li>
+
+        <li>
+          <i class="fa-solid fa-circle-check"></i>
+          Be cautious of guaranteed job offers.
+        </li>
+
+      </ul>
+
+    </section>
+
+  </aside>
+
 </div>
 
-<form class="panel analysis-form"
-      action="{{ url_for('analyze') }}"
-      method="post"
-      enctype="multipart/form-data">
 
-  <div class="form-grid">
-
-    <div class="field">
-      <label for="company_name">Company name <span>OPTIONAL</span></label>
-      <input id="company_name" name="company_name"
-             placeholder="e.g. Acme Technologies">
-    </div>
-
-    <div class="field">
-      <label for="sender_email">Sender email <span>EMAIL CHECK</span></label>
-      <input id="sender_email" name="sender_email"
-             type="text" placeholder="hr@example.com">
-      <small>Checks suspicious email patterns and domains.</small>
-    </div>
-
-    <div class="field full">
-      <label for="official_domain">Known official company domain <span>OPTIONAL</span></label>
-      <input id="official_domain" name="official_domain"
-             placeholder="e.g. example.com">
-      <small>Enter a domain you independently confirmed.</small>
-    </div>
-
-    <div class="field full">
-      <label for="offer_text">Offer message or job description <span>PASTE TEXT</span></label>
-      <textarea id="offer_text" name="offer_text" rows="7"
-        placeholder="Paste your internship offer, job description, recruiter message, or email content here..."></textarea>
-    </div>
-
-    <div class="field full">
-      <label for="offer_file">Upload a recruitment document <span>OPTIONAL</span></label>
-      <div class="upload">
-        <input id="offer_file" name="offer_file" type="file"
-          accept=".txt,.pdf,.docx,.png,.jpg,.jpeg,.eml">
-        <p>Supported formats: TXT, PDF, DOCX, PNG, JPG and EML.</p>
-      </div>
-    </div>
-
-  </div>
-
-  <div class="form-bottom">
-    <div class="privacy-note">
-      🔒 Uploaded files are removed after text extraction.
-    </div>
-    <button class="button" type="submit">
-      Analyze offer <span>→</span>
-    </button>
-  </div>
-</form>
+<!-- ==================== DETECTION MODULES ==================== -->
 
 <section class="section-heading modules-heading">
+
   <div>
-    <div class="eyebrow">YOUR SAFETY WORKSPACE</div>
-    <h2>Detection modules</h2>
-    <p>Explore the different security features of JobShield AI.</p>
+
+    <div class="eyebrow">EXPLORE THE PLATFORM</div>
+
+    <h2>Your recruitment safety toolkit</h2>
+
+    <p>
+      Multiple screening features in one intelligent workspace.
+    </p>
+
   </div>
+
 </section>
+
 
 <div class="module-grid">
 
-  <a class="module-card" href="{{ url_for('index') }}">
-    <span class="module-icon">▦</span>
+  <a class="module-card" href="#offer-analysis">
+
+    <span class="module-icon icon-teal">
+      <i class="fa-solid fa-file-shield"></i>
+    </span>
+
     <span class="module-number">01</span>
-    <h3>Professional Dashboard</h3>
-    <p>Start checks and review your recent activity.</p>
+
+    <h3>Job Fraud Detection</h3>
+
+    <p>
+      Screen job descriptions using machine learning
+      and rule-based fraud indicators.
+    </p>
+
+    <span class="module-link">
+      Analyze offer
+      <i class="fa-solid fa-arrow-right"></i>
+    </span>
+
   </a>
 
-  <a class="module-card" href="#offer_text">
-    <span class="module-icon">↥</span>
+
+  <a class="module-card"
+     href="{{ url_for('message_check') }}">
+
+    <span class="module-icon icon-blue">
+      <i class="fa-solid fa-comments"></i>
+    </span>
+
     <span class="module-number">02</span>
-    <h3>Fake Internship Detection</h3>
-    <p>Use machine learning and warning rules to screen job offers.</p>
+
+    <h3>Message Screening</h3>
+
+    <p>
+      Identify suspicious SMS, WhatsApp messages
+      and recruitment communications.
+    </p>
+
+    <span class="module-link">
+      Check message
+      <i class="fa-solid fa-arrow-right"></i>
+    </span>
+
   </a>
 
-  <a class="module-card" href="{{ url_for('message_check') }}">
-    <span class="module-icon">✉</span>
+
+  <a class="module-card"
+     href="{{ url_for('company_check') }}">
+
+    <span class="module-icon icon-purple">
+      <i class="fa-solid fa-building-circle-check"></i>
+    </span>
+
     <span class="module-number">03</span>
-    <h3>Spam Message Detection</h3>
-    <p>Check suspicious SMS, email and WhatsApp message text.</p>
-  </a>
 
-  <a class="module-card" href="{{ url_for('company_check') }}">
-    <span class="module-icon">◎</span>
-    <span class="module-number">04</span>
     <h3>Company Verification</h3>
-    <p>Compare a recruiter email domain with a known company domain.</p>
+
+    <p>
+      Look up company websites and compare
+      recruiter email domains.
+    </p>
+
+    <span class="module-link">
+      Verify company
+      <i class="fa-solid fa-arrow-right"></i>
+    </span>
+
   </a>
 
-  <a class="module-card" href="{{ url_for('history') }}">
-    <span class="module-icon">▥</span>
+
+  <a class="module-card" href="#offer-analysis">
+
+    <span class="module-icon icon-orange">
+      <i class="fa-solid fa-envelope-circle-check"></i>
+    </span>
+
+    <span class="module-number">04</span>
+
+    <h3>Recruiter Email Analysis</h3>
+
+    <p>
+      Identify public email providers, suspicious
+      domains and possible lookalike addresses.
+    </p>
+
+    <span class="module-link">
+      Check recruiter
+      <i class="fa-solid fa-arrow-right"></i>
+    </span>
+
+  </a>
+
+
+  <a class="module-card" href="#offer-analysis">
+
+    <span class="module-icon icon-teal">
+      <i class="fa-solid fa-file-pdf"></i>
+    </span>
+
     <span class="module-number">05</span>
-    <h3>Analysis History</h3>
-    <p>Review your previously saved offer analyses.</p>
+
+    <h3>Document & OCR Analysis</h3>
+
+    <p>
+      Extract and screen text from recruitment
+      documents, screenshots and scanned PDFs.
+    </p>
+
+    <span class="module-link">
+      Upload document
+      <i class="fa-solid fa-arrow-right"></i>
+    </span>
+
   </a>
 
-  <a class="module-card" href="{{ url_for('evaluation') }}">
-    <span class="module-icon">⌁</span>
+
+  <a class="module-card"
+     href="{{ url_for('evaluation') }}">
+
+    <span class="module-icon icon-blue">
+      <i class="fa-solid fa-chart-line"></i>
+    </span>
+
     <span class="module-number">06</span>
+
     <h3>Model Evaluation</h3>
-    <p>View the available evaluation metrics and demonstration results.</p>
+
+    <p>
+      Explore classification metrics, model
+      performance and confusion matrix results.
+    </p>
+
+    <span class="module-link">
+      View performance
+      <i class="fa-solid fa-arrow-right"></i>
+    </span>
+
   </a>
 
 </div>
 
+
+<!-- ==================== RECENT ACTIVITY ==================== -->
+
 <section class="recent panel">
+
   <div class="recent-head">
+
     <div>
-      <div class="eyebrow">YOUR ACTIVITY</div>
+      <div class="eyebrow">ANALYSIS ACTIVITY</div>
       <h2>Recent analyses</h2>
     </div>
-    <a class="text-link" href="{{ url_for('history') }}">View history →</a>
+
+    {% if history %}
+      <a class="text-link" href="{{ url_for('history') }}">
+        View history
+        <i class="fa-solid fa-arrow-right"></i>
+      </a>
+    {% endif %}
+
   </div>
 
   {% if history %}
+
   <div class="table-scroll">
+
     <table>
+
       <thead>
         <tr>
           <th>COMPANY / SENDER</th>
           <th>DATE</th>
-          <th>RISK INDICATOR</th>
-          <th>RESULT</th>
+          <th>RISK SCORE</th>
+          <th>ASSESSMENT</th>
         </tr>
       </thead>
+
       <tbody>
+
         {% for item in history %}
+
         <tr>
+
           <td>
             <b>{{ item.company }}</b>
             <small>{{ item.sender }}</small>
           </td>
+
           <td>{{ item.time }}</td>
+
           <td>{{ item.score }}/100</td>
+
           <td>
-            <span class="pill {% if item.score >= 60 %}danger{% elif item.score >= 30 %}warn{% else %}safe{% endif %}">
+
+            <span class="pill
+              {% if item.score >= 60 %}
+                danger
+              {% elif item.score >= 30 %}
+                warn
+              {% else %}
+                safe
+              {% endif %}">
+
               {{ item.overall }}
+
             </span>
+
           </td>
+
         </tr>
+
         {% endfor %}
+
       </tbody>
+
     </table>
+
   </div>
+
   {% else %}
+
   <div class="empty">
-    <span>◷</span>
-    <b>No analyses yet</b>
-    <p>Your recent checks will appear here after your first analysis.</p>
+
+    <span>
+      <i class="fa-solid fa-clock-rotate-left"></i>
+    </span>
+
+    <b>No saved analyses available</b>
+
+    <p>
+      Previous analyses appear here when local
+      history storage is enabled.
+    </p>
+
   </div>
+
   {% endif %}
+
 </section>
+
+
+<!-- ==================== DISCLAIMER ==================== -->
+
+<section class="dashboard-disclaimer">
+
+  <i class="fa-solid fa-circle-info"></i>
+
+  <div>
+
+    <strong>Important information</strong>
+
+    <p>
+      JobShield AI provides AI-assisted screening,
+      not a definitive fraud verdict. Always verify
+      recruitment offers independently before making
+      payments or sharing sensitive information.
+    </p>
+
+  </div>
+
+</section>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+
+  const offerText = document.getElementById("offer_text");
+  const characterCount = document.getElementById("characterCount");
+
+  const uploadZone = document.getElementById("uploadZone");
+  const fileInput = document.getElementById("offer_file");
+  const browseButton = document.getElementById("browseButton");
+
+  const selectedFile = document.getElementById("selectedFile");
+  const fileName = document.getElementById("fileName");
+  const removeFile = document.getElementById("removeFile");
+  const fileError = document.getElementById("fileError");
+
+  const analysisForm = document.getElementById("analysisForm");
+  const analyzeButton = document.getElementById("analyzeButton");
+
+
+  // Character counter
+
+  function updateCharacterCount() {
+    characterCount.textContent =
+      offerText.value.length + " characters";
+  }
+
+  offerText.addEventListener("input", updateCharacterCount);
+
+
+  // Open file browser
+
+  browseButton.addEventListener("click", function () {
+    fileInput.click();
+  });
+
+
+  // Validate and display selected file
+
+  function updateFile() {
+
+    fileError.textContent = "";
+
+    const file = fileInput.files[0];
+
+    if (!file) {
+      selectedFile.hidden = true;
+      fileName.textContent = "";
+      return;
+    }
+
+    const allowedExtensions = [
+      "txt", "pdf", "docx", "png",
+      "jpg", "jpeg", "eml"
+    ];
+
+    const extension =
+      file.name.split(".").pop().toLowerCase();
+
+    if (!allowedExtensions.includes(extension)) {
+
+      fileError.textContent =
+        "Unsupported file format.";
+
+      fileInput.value = "";
+      selectedFile.hidden = true;
+      return;
+    }
+
+    if (file.size >= 10 * 1024 * 1024) {
+
+      fileError.textContent =
+        "Please select a file smaller than 10 MB.";
+
+      fileInput.value = "";
+      selectedFile.hidden = true;
+      return;
+    }
+
+    fileName.textContent = file.name;
+    selectedFile.hidden = false;
+
+  }
+
+  fileInput.addEventListener("change", updateFile);
+
+
+  // Remove selected file
+
+  removeFile.addEventListener("click", function () {
+
+    fileInput.value = "";
+    updateFile();
+
+  });
+
+
+  // Drag-and-drop functionality
+
+  uploadZone.addEventListener("dragover", function (event) {
+
+    event.preventDefault();
+    uploadZone.classList.add("dragging");
+
+  });
+
+  uploadZone.addEventListener("dragleave", function () {
+
+    uploadZone.classList.remove("dragging");
+
+  });
+
+  uploadZone.addEventListener("drop", function (event) {
+
+    event.preventDefault();
+    uploadZone.classList.remove("dragging");
+
+    if (event.dataTransfer.files.length > 0) {
+
+      const transfer = new DataTransfer();
+
+      transfer.items.add(event.dataTransfer.files[0]);
+
+      fileInput.files = transfer.files;
+
+      updateFile();
+
+    }
+
+  });
+
+
+  // Form reset
+
+  analysisForm.addEventListener("reset", function () {
+
+    setTimeout(function () {
+
+      updateCharacterCount();
+      updateFile();
+
+    }, 0);
+
+  });
+
+
+  // Loading indicator
+
+  analysisForm.addEventListener("submit", function (event) {
+
+    const sender =
+      document.getElementById("sender_email").value.trim();
+
+    if (!offerText.value.trim() &&
+        !sender &&
+        !fileInput.files.length) {
+
+      event.preventDefault();
+
+      fileError.textContent =
+        "Enter offer text, a recruiter email or upload a document.";
+
+      return;
+
+    }
+
+    analyzeButton.disabled = true;
+
+    analyzeButton.innerHTML =
+      '<i class="fa-solid fa-spinner fa-spin"></i>' +
+      '<span>Analyzing offer...</span>';
+
+  });
+
+
+  // Restore button when returning to the page
+
+  window.addEventListener("pageshow", function () {
+
+    analyzeButton.disabled = false;
+
+    analyzeButton.innerHTML =
+      '<i class="fa-solid fa-shield-halved"></i>' +
+      '<span>Analyze Offer</span>' +
+      '<i class="fa-solid fa-arrow-right"></i>';
+
+    updateCharacterCount();
+    updateFile();
+
+  });
+
+</script>
 
 {% endblock %}

@@ -4,50 +4,251 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#14243a">
+  <meta name="theme-color" content="#101d33">
+
   <title>{% block title %}JobShield AI{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+  <link rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}">
+
+  <!-- Navigation icons -->
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 </head>
+
 <body>
 
-<header class="topbar">
-  <a class="brand" href="{{ url_for('index') }}">
-    <span class="brand-mark">J</span>
-    <span>
-      JobShield <b>AI</b>
-      <small>VERIFY THE OFFER. PROTECT YOUR FUTURE.</small>
-    </span>
-  </a>
+<div class="app-layout">
 
-  <nav>
-    <a href="{{ url_for('index') }}">Dashboard</a>
-    <a href="{{ url_for('message_check') }}">Spam Check</a>
-    <a href="{{ url_for('company_check') }}">Company Check</a>
-    <a href="{{ url_for('history') }}">History</a>
-    <a href="{{ url_for('evaluation') }}">Evaluation</a>
-  </nav>
-</header>
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
 
-<main class="page">
+    <a class="brand" href="{{ url_for('index') }}">
+      <span class="brand-mark">
+        <i class="fa-solid fa-shield-halved"></i>
+      </span>
 
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      <div class="flash-wrap">
-        {% for category, message in messages %}
-          <div class="flash {{ category }}">{{ message }}</div>
-        {% endfor %}
+      <span class="brand-text">
+        JobShield <b>AI</b>
+        <small>INTELLIGENT FRAUD DETECTION</small>
+      </span>
+    </a>
+
+    <div class="sidebar-label">WORKSPACE</div>
+
+    <nav class="sidebar-nav">
+
+      <a href="{{ url_for('index') }}"
+         class="{{ 'active' if request.endpoint in ['index', 'analyze'] else '' }}">
+        <i class="fa-solid fa-table-columns"></i>
+        <span>Dashboard</span>
+      </a>
+
+      <a href="{{ url_for('index') }}#offer-analysis">
+        <i class="fa-solid fa-file-shield"></i>
+        <span>Job Offer Analysis</span>
+      </a>
+
+      <a href="{{ url_for('message_check') }}"
+         class="{{ 'active' if request.endpoint == 'message_check' else '' }}">
+        <i class="fa-solid fa-message"></i>
+        <span>Message Checker</span>
+      </a>
+
+      <a href="{{ url_for('company_check') }}"
+         class="{{ 'active' if request.endpoint == 'company_check' else '' }}">
+        <i class="fa-solid fa-building-circle-check"></i>
+        <span>Company Verification</span>
+      </a>
+
+      <div class="sidebar-label">REPORTS & INSIGHTS</div>
+
+      <a href="{{ url_for('history') }}"
+         class="{{ 'active' if request.endpoint == 'history' else '' }}">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+        <span>Analysis History</span>
+      </a>
+
+      <a href="{{ url_for('evaluation') }}"
+         class="{{ 'active' if request.endpoint == 'evaluation' else '' }}">
+        <i class="fa-solid fa-chart-line"></i>
+        <span>Model Evaluation</span>
+      </a>
+
+    </nav>
+
+    <!-- Sidebar information -->
+    <div class="sidebar-bottom">
+
+      <div class="sidebar-info">
+        <i class="fa-solid fa-shield-heart"></i>
+        <h4>Stay Protected</h4>
+        <p>Verify the offer. Protect your future.</p>
       </div>
-    {% endif %}
-  {% endwith %}
 
-  {% block content %}{% endblock %}
+      <div class="sidebar-version">
+        JobShield AI
+      </div>
 
-</main>
+    </div>
 
-<footer>
-  JobShield AI · AI-assisted recruitment safety screening.
-  Screening support, not a definitive fraud verdict.
-</footer>
+  </aside>
+
+  <!-- MOBILE OVERLAY -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="main-workspace">
+
+    <!-- TOP HEADER -->
+    <header class="topbar">
+
+      <div class="topbar-left">
+
+        <button class="menu-toggle"
+                id="menuToggle"
+                type="button"
+                aria-label="Toggle navigation"
+                aria-controls="sidebar"
+                aria-expanded="false">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <div class="breadcrumb">
+          <span>Workspace</span>
+          <i class="fa-solid fa-chevron-right"></i>
+
+          <strong>
+            {% if request.endpoint == 'message_check' %}
+              Message Checker
+            {% elif request.endpoint == 'company_check' %}
+              Company Verification
+            {% elif request.endpoint == 'history' %}
+              Analysis History
+            {% elif request.endpoint == 'evaluation' %}
+              Model Evaluation
+            {% elif request.endpoint == 'analyze' %}
+              Analysis Report
+            {% else %}
+              Dashboard
+            {% endif %}
+          </strong>
+        </div>
+
+      </div>
+
+      <div class="topbar-right">
+
+        <div class="system-status">
+          <span class="status-dot"></span>
+          <span>AI Screening Platform</span>
+        </div>
+
+        <div class="header-avatar"
+             title="JobShield AI">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+
+      </div>
+
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <main class="page">
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+
+          <div class="flash-wrap" aria-live="polite">
+
+            {% for category, message in messages %}
+
+              <div class="flash {{ category }}">
+
+                {% if category == 'success' %}
+                  <i class="fa-solid fa-circle-check"></i>
+                {% elif category == 'error' %}
+                  <i class="fa-solid fa-circle-exclamation"></i>
+                {% else %}
+                  <i class="fa-solid fa-circle-info"></i>
+                {% endif %}
+
+                <span>{{ message }}</span>
+
+                <button type="button"
+                        class="flash-close"
+                        aria-label="Dismiss notification"
+                        onclick="this.parentElement.remove()">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+
+              </div>
+
+            {% endfor %}
+
+          </div>
+
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="app-footer">
+
+      <div>
+        <strong>JobShield AI</strong>
+        <span> — AI-assisted recruitment safety screening.</span>
+      </div>
+
+      <p>
+        Screening support, not a definitive fraud verdict.
+      </p>
+
+    </footer>
+
+  </div>
+
+</div>
+
+<!-- RESPONSIVE SIDEBAR SCRIPT -->
+<script>
+
+  const sidebar = document.getElementById("sidebar");
+  const menuToggle = document.getElementById("menuToggle");
+  const overlay = document.getElementById("sidebarOverlay");
+
+  function setSidebar(open) {
+    sidebar.classList.toggle("open", open);
+    overlay.classList.toggle("show", open);
+    menuToggle.setAttribute("aria-expanded", String(open));
+  }
+
+  menuToggle.addEventListener("click", function () {
+    setSidebar(!sidebar.classList.contains("open"));
+  });
+
+  overlay.addEventListener("click", function () {
+    setSidebar(false);
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      setSidebar(false);
+    }
+  });
+
+  document.querySelectorAll(".sidebar-nav a").forEach(function (link) {
+    link.addEventListener("click", function () {
+      setSidebar(false);
+    });
+  });
+
+</script>
+
+{% block scripts %}{% endblock %}
 
 </body>
 </html>

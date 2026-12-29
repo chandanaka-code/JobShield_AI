@@ -644,148 +644,263 @@ def verify_company_domain(
     reasons = []
     advice = []
 
+    # --------------------------------------------------
+    # CASE 1: No information provided
+    # --------------------------------------------------
+
     if not company_name and not official and not sender_email:
         return {
             "status": "Insufficient information",
-            "message": "Enter a company name, official domain, or sender email.",
+            "message": (
+                "Enter a company name, official domain, "
+                "or sender email."
+            ),
             "sender_domain": sender_domain,
             "official_domain": official,
             "match": None,
-            "warning_type": warning_type,
-            "risk_level": risk_level,
-            "reasons": reasons,
-            "advice": advice,
+            "warning_type": "Not assessed",
+            "risk_level": "Not assessed",
+            "reasons": [],
+            "advice": [
+                "Provide company and recruiter information "
+                "to perform domain verification."
+            ],
         }
 
-    if sender_domain and official:
+    # --------------------------------------------------
+    # CASE 2: Recruiter email not provided
+    # --------------------------------------------------
 
-        match = (
-            sender_domain == official
-            or sender_domain.endswith("." + official)
-        )
+    if not (sender_email or "").strip():
 
-        # Use the new domain classification helper
-        warning_type = classify_recruiter_domain(
-            company_name,
-            sender_domain,
-            official,
-        )
-
-        if warning_type == "Official domain match":
-            risk_level = "Lower apparent risk"
-
-            reasons.append(
-                "The recruiter email domain matches the verified "
-                "company website domain."
-            )
-
+        if official:
             message = (
-                "The recruiter email domain matches the company website "
-                "domain. However, this does not prove the individual "
-                "recruiter is authentic."
+                "The company comparison domain is available, "
+                "but recruiter domain verification could not "
+                "be performed because no recruiter email "
+                "was provided."
             )
 
-        elif warning_type == "Public email provider":
-            risk_level = "Needs review"
-
-            reasons.append(
-                f"The recruiter is using a public email provider "
-                f"({sender_domain}) instead of the verified company domain."
-            )
-
-            message = (
-                "The recruiter is using a public email provider rather "
-                "than the verified company domain. Verify the recruiter "
-                "independently."
-            )
-
-        elif warning_type == "Possible lookalike domain":
-            risk_level = "High risk"
-
-            reasons.append(
-                "The sender domain resembles the company name but "
-                "does not match its verified official domain."
-            )
-
-            message = (
-                "The sender domain may be impersonating the company. "
-                "Verify it through the company's official website "
-                "before responding."
-            )
+            advice = [
+                "Obtain the recruiter's email address.",
+                "Compare the recruiter email domain with "
+                "the company's official website domain.",
+            ]
 
         else:
-            risk_level = "Needs review"
-
-            reasons.append(
-                "The recruiter email domain does not match "
-                "the verified company website domain."
-            )
-
             message = (
-                "The recruiter email domain does not match the verified "
-                "company website domain. Verify the recruiter through "
-                "the company's official contact or careers page."
+                "No recruiter email or company website domain "
+                "was available for comparison."
             )
 
-        if re.search(r"\d{3,}", sender_domain):
-            reasons.append(
-                "The sender domain contains an unusual number pattern."
-            )
-
-        status = (
-            "Recruiter domain matches Wikidata website domain"
-            if match and source == "wikidata"
-            else (
-                "Recruiter domain does not match Wikidata website domain"
-                if source == "wikidata"
-                else (
-                    "Domain matches manually supplied value"
-                    if match
-                    else "Domain mismatch"
-                )
-            )
-        )
-
-        advice.extend([
-            "Verify the recruiter using the company's official website.",
-            "Do not pay registration fees or share OTPs, passwords, "
-            "or bank details.",
-            "Check SPF, DKIM and DMARC results in the original email "
-            "headers if available.",
-        ])
+            advice = [
+                "Obtain the recruiter's email address.",
+                "Find the company's official website independently.",
+            ]
 
         return {
-            "status": status,
-            "match": match,
+            "status": "Not assessed",
+            "match": None,
             "sender_domain": sender_domain,
             "official_domain": official,
             "message": message,
-            "warning_type": warning_type,
-            "risk_level": risk_level,
-            "reasons": reasons,
+            "warning_type": "Recruiter email not provided",
+            "risk_level": "Not assessed",
+            "reasons": [
+                "Recruiter domain verification could not be "
+                "performed because no email was provided."
+            ],
             "advice": advice,
         }
 
+    # --------------------------------------------------
+    # CASE 3: Invalid or unavailable recruiter domain
+    # --------------------------------------------------
+
+    if not sender_domain:
+        return {
+            "status": "Manual verification required",
+            "match": None,
+            "sender_domain": sender_domain,
+            "official_domain": official,
+            "message": (
+                "A valid recruiter email domain could not "
+                "be extracted from the provided email address."
+            ),
+            "warning_type": "Invalid recruiter email",
+            "risk_level": "Needs review",
+            "reasons": [
+                "The provided email address does not contain "
+                "a usable recruiter domain."
+            ],
+            "advice": [
+                "Check the recruiter email address for errors.",
+                "Verify the recruiter through official company "
+                "contact channels.",
+            ],
+        }
+
+    # --------------------------------------------------
+    # CASE 4: Company domain unavailable
+    # --------------------------------------------------
+
+    if not official:
+        return {
+            "status": "Manual verification required",
+            "match": None,
+            "sender_domain": sender_domain,
+            "official_domain": official,
+            "message": (
+                "The recruiter email domain was identified, "
+                "but no company website domain was available "
+                "for comparison."
+            ),
+            "warning_type": "Insufficient domain information",
+            "risk_level": "Needs review",
+            "reasons": [
+                "The recruiter domain could not be compared "
+                "with an official company domain."
+            ],
+            "advice": [
+                "Find the company's official website independently.",
+                "Compare its domain with the recruiter email address.",
+            ],
+        }
+
+    # --------------------------------------------------
+    # CASE 5: Both domains available
+    # --------------------------------------------------
+
+    match = (
+        sender_domain == official
+        or sender_domain.endswith("." + official)
+    )
+
+    warning_type = classify_recruiter_domain(
+        company_name,
+        sender_domain,
+        official,
+    )
+
+    # Official domain match
+
+    if warning_type == "Official domain match":
+
+        risk_level = "Lower apparent risk"
+
+        reasons.append(
+            "The recruiter email domain matches "
+            "the company comparison domain."
+        )
+
+        message = (
+            "The recruiter email domain matches the company "
+            "comparison domain. However, this does not prove "
+            "the individual recruiter is authentic."
+        )
+
+    # Public email provider
+
+    elif warning_type == "Public email provider":
+
+        risk_level = "Needs review"
+
+        reasons.append(
+            f"The recruiter is using a public email provider "
+            f"({sender_domain}) instead of the company "
+            "comparison domain."
+        )
+
+        message = (
+            "The recruiter is using a public email provider "
+            "rather than the company comparison domain. "
+            "Verify the recruiter independently."
+        )
+
+    # Possible lookalike domain
+
+    elif warning_type == "Possible lookalike domain":
+
+        risk_level = "High risk"
+
+        reasons.append(
+            "The sender domain resembles the company name "
+            "but does not match the company comparison domain."
+        )
+
+        message = (
+            "The sender domain may be impersonating the company. "
+            "Verify it through the company's official website "
+            "before responding."
+        )
+
+    # Other domain mismatch
+
+    else:
+
+        risk_level = "Needs review"
+
+        reasons.append(
+            "The recruiter email domain does not match "
+            "the company comparison domain."
+        )
+
+        message = (
+            "The recruiter email domain does not match "
+            "the company comparison domain. Verify the recruiter "
+            "through the company's official contact or careers page."
+        )
+
+    # Additional unusual number pattern check
+
+    if re.search(r"\d{3,}", sender_domain):
+        reasons.append(
+            "The sender domain contains an unusual number pattern."
+        )
+
+    # Domain comparison status
+
+    if source == "wikidata":
+
+        if match:
+            status = (
+                "Recruiter domain matches Wikidata website domain"
+            )
+        else:
+            status = (
+                "Recruiter domain does not match Wikidata website domain"
+            )
+
+    else:
+
+        if match:
+            status = "Domain matches manually supplied value"
+        else:
+            status = "Domain mismatch"
+
+    # Safety recommendations
+
+    advice.extend([
+        "Verify the recruiter using the company's official website.",
+        "Do not pay registration fees or share OTPs, passwords, "
+        "or bank details.",
+        "Check SPF, DKIM and DMARC results in the original email "
+        "headers if available.",
+    ])
+
+    # Final domain verification result
+
     return {
-        "status": "Manual verification required",
-        "match": None,
+        "status": status,
+        "match": match,
         "sender_domain": sender_domain,
         "official_domain": official,
-        "message": (
-            "No company website domain was available for comparison. "
-            "Verify the company's official website independently."
-        ),
-        "warning_type": "Insufficient domain information",
-        "risk_level": "Needs review",
-        "reasons": [
-            "A complete domain comparison could not be performed."
-        ],
-        "advice": [
-            "Find the company's official website independently.",
-            "Compare its domain with the recruiter email address.",
-        ],
+        "message": message,
+        "warning_type": warning_type,
+        "risk_level": risk_level,
+        "reasons": reasons,
+        "advice": advice,
     }
-
 
 def lookup_company_official_website(company_name):
     """
