@@ -31,7 +31,7 @@ from detector import (
     verify_company_domain,
     lookup_company_official_website,
 )
-
+from detector import analyze_email_headers
 app = Flask(__name__)
 IS_RENDER = os.environ.get("RENDER", "").lower() == "true"
 HISTORY_ENABLED = not IS_RENDER
@@ -159,12 +159,13 @@ def index():
     )
 
 
-
 @app.route("/analyze", methods=["POST"])
 def analyze():
+
     text = (request.form.get("offer_text") or "").strip()
     sender = (request.form.get("sender_email") or "").strip()
     company = (request.form.get("company_name") or "").strip()
+
     official_domain = (
         request.form.get("official_domain") or ""
     ).strip()
@@ -172,10 +173,13 @@ def analyze():
     # --------------------------------------------------
     # 1. HANDLE FILE UPLOAD
     # --------------------------------------------------
+
     uploaded = request.files.get("offer_file")
     file_name = ""
+    email_header_report = None
 
     if uploaded and uploaded.filename:
+
         safe_name = secure_filename(uploaded.filename)
 
         if not safe_name:
@@ -201,26 +205,79 @@ def analyze():
         file_name = safe_name
 
         try:
+
+            # ------------------------------------------
+            # EML FILE PROCESSING
+            # ------------------------------------------
+
             if suffix == ".eml":
+
                 msg = BytesParser(
                     policy=policy.default
                 ).parsebytes(target.read_bytes())
 
-                sender = sender or str(msg.get("From", ""))
+                # Analyze original email headers
 
-                body = msg.get_body(preferencelist=("plain",))
+                email_header_report = analyze_email_headers(msg)
+
+                # Extract sender email address
+
+                extracted_sender = email_header_report.get(
+                    "from_email", ""
+                )
+
+                if extracted_sender == "Not available":
+                    extracted_sender = ""
+
+                # Compare manually entered sender with
+                # the uploaded email's From address
+
+                if (
+                    sender
+                    and extracted_sender
+                    and sender.lower() != extracted_sender.lower()
+                ):
+
+                    email_header_report["warnings"].append(
+                        "The manually entered recruiter email differs "
+                        "from the uploaded email's From address."
+                    )
+
+                    email_header_report["status"] = "Needs review"
+
+                    email_header_report["advice"].append(
+                        "Confirm which sender address belongs to "
+                        "the original recruitment email."
+                    )
+
+                # Prefer the uploaded email's sender address
+
+                sender = extracted_sender or sender
+
+                # Extract email body
+
+                body = msg.get_body(
+                    preferencelist=("plain",)
+                )
 
                 if body:
+
                     text = (
                         text + "\n\n" + body.get_content()
                     ).strip()
 
                 elif msg.get_content_type() == "text/plain":
+
                     text = (
                         text + "\n\n" + msg.get_content()
                     ).strip()
 
+            # ------------------------------------------
+            # OTHER SUPPORTED FILE TYPES
+            # ------------------------------------------
+
             else:
+
                 extracted = extract_text_from_file(target)
 
                 text = (
@@ -228,7 +285,10 @@ def analyze():
                 ).strip()
 
         except Exception:
-            app.logger.exception("Could not read uploaded file")
+
+            app.logger.exception(
+                "Could not read uploaded file"
+            )
 
             flash(
                 "Could not read the uploaded file. "
@@ -239,6 +299,7 @@ def analyze():
             return redirect(url_for("index"))
 
         finally:
+
             try:
                 target.unlink()
             except OSError:
@@ -247,35 +308,49 @@ def analyze():
     # --------------------------------------------------
     # 2. VALIDATE INPUT
     # --------------------------------------------------
+
     if not text and not sender:
+
         flash(
             "Enter offer text, a sender email, or upload a file.",
             "error",
         )
+
         return redirect(url_for("index"))
 
     # --------------------------------------------------
     # 3. DETECT COMPANY NAME
     # --------------------------------------------------
+
     company = extract_company_name(text, company)
 
     # --------------------------------------------------
-    # 4. LOOK UP COMPANY OFFICIAL WEBSITE FIRST
+    # 4. LOOK UP COMPANY OFFICIAL WEBSITE
     # --------------------------------------------------
-    company_lookup = lookup_company_official_website(company)
 
-    detected_domain = company_lookup.get("official_domain")
+    company_lookup = lookup_company_official_website(
+        company
+    )
+
+    detected_domain = company_lookup.get(
+        "official_domain"
+    )
 
     # Prefer independently discovered domain.
     # Fall back to manually entered domain.
+
     domain_to_check = detected_domain or official_domain
 
     # --------------------------------------------------
     # 5. JOB DESCRIPTION / OFFER ANALYSIS
     # --------------------------------------------------
+
     if text:
+
         content_report = analyze_offer(text)
+
     else:
+
         content_report = {
             "score": 0,
             "level": "Not assessed",
@@ -292,9 +367,15 @@ def analyze():
     # --------------------------------------------------
     # 6. COMMUNICATION FRAUD ANALYSIS
     # --------------------------------------------------
+
     if text:
-        communication_report = analyze_communication(text)
+
+        communication_report = analyze_communication(
+            text
+        )
+
     else:
+
         communication_report = {
             "status": "Not assessed",
             "prediction": "Not assessed",
@@ -305,26 +386,32 @@ def analyze():
     # --------------------------------------------------
     # 7. SENDER EMAIL ANALYSIS
     # --------------------------------------------------
+
     if sender:
+
         sender_report = analyze_sender_email(
             sender,
             company,
             domain_to_check,
         )
+
     else:
+
         sender_report = {
             "score": 0,
             "level": "Not assessed",
             "reasons": [],
             "domain": "",
             "advice": [
-                "Add the sender email address to assess sender-related warning signs."
+                "Add the sender email address to assess "
+                "sender-related warning signs."
             ],
         }
 
     # --------------------------------------------------
     # 8. COMPANY DOMAIN VERIFICATION
     # --------------------------------------------------
+
     company_report = verify_company_domain(
         company_name=company,
         official_domain=domain_to_check,
@@ -341,46 +428,87 @@ def analyze():
     # --------------------------------------------------
     # 9. CALCULATE COMBINED RISK SCORE
     # --------------------------------------------------
-    
+
     content_score = content_report.get("score", 0)
     sender_score = sender_report.get("score", 0)
-    sender_assessed = sender_report.get("level") != "Not assessed"
-    content_assessed = content_report.get("level") != "Not assessed"
+
+    sender_assessed = (
+        sender_report.get("level") != "Not assessed"
+    )
+
+    content_assessed = (
+        content_report.get("level") != "Not assessed"
+    )
+
+    # Combined risk calculation
 
     if sender_assessed and content_assessed:
-        combined = round(content_score * 0.80 + sender_score * 0.20)
+
+        combined = round(
+            content_score * 0.80
+            + sender_score * 0.20
+        )
+
     elif sender_assessed:
+
         combined = sender_score
+
     else:
+
         combined = content_score
 
-    # Preserve the severity of a high-risk component.
-    if content_score >= 60 or sender_report.get("level") == "High risk":
+    # Preserve the severity of a high-risk component
+
+    if (
+        content_score >= 60
+        or sender_report.get("level") == "High risk"
+    ):
+
         combined = max(combined, 60)
-    elif sender_report.get("level") == "Needs review" or content_report.get("level") == "Needs review":
+
+    elif (
+        sender_report.get("level") == "Needs review"
+        or content_report.get("level") == "Needs review"
+    ):
+
         combined = max(combined, 30)
 
+    # Determine overall risk category
+
     if combined >= 60:
+
         overall = "High risk"
+
     elif combined >= 30:
+
         overall = "Needs review"
+
     else:
+
         overall = "Lower risk"
+
+    # Email header analysis remains independent
+    # of the combined risk score.
 
     # --------------------------------------------------
     # 10. COMPANY SEARCH LINK
     # --------------------------------------------------
-    company_search_url = make_company_search_url(company)
+
+    company_search_url = make_company_search_url(
+        company
+    )
 
     # --------------------------------------------------
     # 11. EXTRACT JOB TITLE
     # --------------------------------------------------
+
     job_title_match = re.search(
         r"(?im)^\s*#{0,6}\s*job\s+title\s*[:\-]\s*(.+)$",
         text,
     )
 
     if job_title_match:
+
         job_title = job_title_match.group(1).strip()
 
         job_title = re.split(
@@ -389,12 +517,15 @@ def analyze():
             maxsplit=1,
             flags=re.IGNORECASE,
         )[0].strip()
+
     else:
+
         job_title = "Internship"
 
     # --------------------------------------------------
     # 12. GENERATE JOB RECOMMENDATIONS
     # --------------------------------------------------
+
     recommendations = recommend_jobs(
         company,
         job_title,
@@ -403,41 +534,69 @@ def analyze():
     # --------------------------------------------------
     # 13. CREATE ANALYSIS RECORD
     # --------------------------------------------------
+
     record = {
-        "id": datetime.now().strftime("%Y%m%d%H%M%S%f"),
-        "time": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "id": datetime.now().strftime(
+            "%Y%m%d%H%M%S%f"
+        ),
+
+        "time": datetime.now().strftime(
+            "%Y-%m-%d %H:%M"
+        ),
+
         "company": company or "Not detected",
+
         "company_search_url": company_search_url,
+
         "sender": sender or "Not provided",
+
         "file": file_name,
+
         "score": combined,
+
         "overall": overall,
+
         "content": content_report,
+
         "communication": communication_report,
+
         "sender_check": sender_report,
+
         "company_check": company_report,
+
+        "email_headers": email_header_report,
+
         "text_preview": text[:240],
     }
 
     # --------------------------------------------------
     # 14. SAVE TO HISTORY
     # --------------------------------------------------
+
     if HISTORY_ENABLED:
+
         history = load_history()
+
         history.insert(0, record)
+
         save_history(history)
 
     # --------------------------------------------------
-    # 15. DISPLAY FINAL REPORT
+    # 15. GENERATE SECURE REPORT TOKEN
     # --------------------------------------------------
+
     report_token = report_serializer.dumps(record)
 
+    # --------------------------------------------------
+    # 16. DISPLAY FINAL REPORT
+    # --------------------------------------------------
+
     return render_template(
-     "report.html",
-      report=record,
-      recommendations=recommendations,
-      report_token=report_token,
-)
+        "report.html",
+        report=record,
+        recommendations=recommendations,
+        report_token=report_token,
+    )
 
 @app.route("/download-report", methods=["POST"])
 def download_report():

@@ -3,18 +3,11 @@
 
 {% block content %}
 
-<!-- ==========================================
-     ADAPTIVE REPORT VARIABLES
-=========================================== -->
-
 {% set content_level = report.content.level | default('Not assessed', true) | lower %}
-
 {% set sender_level = report.sender_check.level | default('Not assessed', true) | lower %}
-
 {% set company_level = report.company_check.risk_level | default('Not assessed', true) | lower %}
 
 {% set content_assessed = content_level in ['high risk', 'needs review'] or 'lower' in content_level %}
-
 {% set sender_assessed = report.sender not in ['Not provided', '', none] %}
 
 {% set content_warning = content_level in ['high risk', 'needs review'] %}
@@ -26,43 +19,46 @@
 
 {% set communication_warning = report.communication.prediction == "Fraudulent" %}
 
-{% set has_warning = content_warning or sender_warning or communication_warning %}
+{% set headers = report.email_headers | default(none) %}
 
+{% set header_warning = headers and headers.warnings %}
 
-<!-- ==========================================
-     REPORT STYLING
-=========================================== -->
+{% set has_warning = content_warning or sender_warning
+    or communication_warning or header_warning %}
+
 
 <style>
 
-  .adaptive-report {
+.adaptive-report {
     width: 100%;
     color: #14243a;
     overflow-wrap: anywhere;
-  }
+}
 
-  .adaptive-report h2 {
+.adaptive-report h2 {
     font-size: 21px;
-  }
+}
 
-  .adaptive-report h3 {
+.adaptive-report h3 {
     font-size: 16px;
-  }
+}
 
-  .adaptive-report p {
+.adaptive-report p {
     line-height: 1.7;
-  }
+}
 
-  .report-actions {
+/* Report buttons */
+
+.report-actions {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 10px;
-  }
+}
 
-  .download-report-btn,
-  .print-report-btn,
-  .back-report-btn {
+.download-report-btn,
+.print-report-btn,
+.back-report-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -74,40 +70,40 @@
     text-decoration: none;
     cursor: pointer;
     transition: 0.2s ease;
-  }
+}
 
-  .download-report-btn {
+.download-report-btn {
     background: #0d9488;
-    color: #ffffff;
+    color: white;
     border: 1px solid #0d9488;
-  }
+}
 
-  .download-report-btn:hover {
+.download-report-btn:hover {
     background: #0f766e;
-  }
+}
 
-  .print-report-btn,
-  .back-report-btn {
-    background: #ffffff;
+.print-report-btn,
+.back-report-btn {
+    background: white;
     color: #334155;
     border: 1px solid #dbe3ec;
-  }
+}
 
-  .print-report-btn:hover,
-  .back-report-btn:hover {
+.print-report-btn:hover,
+.back-report-btn:hover {
     background: #f1f5f9;
-  }
+}
 
-  .report-download-note {
+.report-download-note {
     font-size: 12px;
     color: #64748b;
     margin-top: 8px;
-  }
+}
 
-  /* Overall result */
+/* Overall assessment */
 
-  .adaptive-overall {
-    background: #ffffff;
+.adaptive-overall {
+    background: white;
     border: 1px solid #e2e8f0;
     border-radius: 18px;
     padding: 30px;
@@ -115,10 +111,10 @@
     display: flex;
     align-items: center;
     gap: 35px;
-    box-shadow: 0 5px 20px rgba(15, 23, 42, 0.04);
-  }
+    box-shadow: 0 5px 20px rgba(15,23,42,0.04);
+}
 
-  .adaptive-score-ring {
+.adaptive-score-ring {
     width: 155px;
     height: 155px;
     min-width: 155px;
@@ -126,92 +122,96 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    position: relative;
-  }
+}
 
-  .adaptive-score-inner {
+.adaptive-score-inner {
     width: 130px;
     height: 130px;
-    background: #ffffff;
+    background: white;
     border-radius: 50%;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-  }
+}
 
-  .adaptive-score-inner strong {
+.adaptive-score-inner strong {
     font-size: 43px;
     line-height: 1.2;
-  }
+}
 
-  .adaptive-score-inner span {
+.adaptive-score-inner span {
     color: #64748b;
     font-size: 14px;
-  }
+}
 
-  .adaptive-overall-content {
+.adaptive-overall-content {
     flex: 1;
-  }
+    min-width: 0;
+}
 
-  .adaptive-overall-content h2 {
+.adaptive-overall-content h2 {
     font-size: 30px;
     margin: 8px 0 12px;
-  }
+}
 
-  .adaptive-overall-content p {
+.adaptive-overall-content p {
     color: #475569;
     margin: 8px 0;
-  }
+}
 
-  .adaptive-risk-note {
+.adaptive-risk-note {
     font-size: 12px;
     color: #64748b !important;
-  }
+}
 
-  /* Section headings */
+/* Section headings */
 
-  .adaptive-heading {
+.adaptive-heading {
     margin: 28px 0 16px;
-  }
+}
 
-  .adaptive-heading h2 {
+.adaptive-heading h2 {
     margin: 5px 0;
     color: #14243a;
-  }
+}
 
-  .adaptive-heading p {
+.adaptive-heading p {
     margin: 4px 0;
     color: #64748b;
     font-size: 14px;
-  }
+}
 
-  .adaptive-eyebrow {
+.adaptive-eyebrow {
     color: #0d9488;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 1.3px;
     text-transform: uppercase;
-  }
+}
 
-  /* Summary cards */
+/* Summary cards */
 
-  .adaptive-grid {
+.adaptive-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
     margin-bottom: 25px;
-  }
+}
 
-  .adaptive-card {
-    background: #ffffff;
+.adaptive-grid.with-headers {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.adaptive-card {
+    background: white;
     border: 1px solid #e2e8f0;
     border-radius: 14px;
     padding: 22px;
-    box-shadow: 0 4px 15px rgba(15, 23, 42, 0.03);
-  }
+    box-shadow: 0 4px 15px rgba(15,23,42,0.03);
+}
 
-  .adaptive-card-icon {
+.adaptive-card-icon {
     width: 45px;
     height: 45px;
     background: #ecfdf5;
@@ -222,77 +222,77 @@
     justify-content: center;
     font-size: 20px;
     margin-bottom: 15px;
-  }
+}
 
-  .adaptive-card h3 {
+.adaptive-card h3 {
     margin: 0 0 12px;
     color: #14243a;
-  }
+}
 
-  .adaptive-card p {
+.adaptive-card p {
     font-size: 13px;
     color: #64748b;
     margin: 12px 0 0;
-  }
+}
 
-  .adaptive-status {
+.adaptive-status {
     display: inline-block;
     padding: 7px 12px;
     border-radius: 20px;
     font-size: 12px;
     font-weight: 700;
-  }
+}
 
-  .adaptive-danger {
+.adaptive-danger {
     background: #fef2f2;
     color: #b91c1c;
-  }
+}
 
-  .adaptive-warning {
+.adaptive-warning {
     background: #fff7ed;
     color: #b45309;
-  }
+}
 
-  .adaptive-safe {
+.adaptive-safe {
     background: #f0fdf4;
     color: #15803d;
-  }
+}
 
-  .adaptive-neutral {
+.adaptive-neutral {
     background: #f1f5f9;
     color: #64748b;
-  }
+}
 
-  /* Detailed findings */
+/* Detailed findings */
 
-  .adaptive-panel {
-    background: #ffffff;
+.adaptive-panel {
+    background: white;
     border: 1px solid #e2e8f0;
     border-radius: 14px;
     padding: 24px;
     margin-bottom: 18px;
-    box-shadow: 0 4px 15px rgba(15, 23, 42, 0.03);
-  }
+    box-shadow: 0 4px 15px rgba(15,23,42,0.03);
+}
 
-  .adaptive-panel-header {
+.adaptive-panel-header {
     display: flex;
     align-items: center;
     gap: 12px;
     margin-bottom: 18px;
-  }
+}
 
-  .adaptive-panel-header h3 {
+.adaptive-panel-header h3 {
     margin: 0;
     font-size: 17px;
-  }
+}
 
-  .adaptive-panel-header p {
+.adaptive-panel-header p {
     margin: 4px 0 0;
     color: #64748b;
     font-size: 13px;
-  }
+}
 
-  .adaptive-finding-icon {
+.adaptive-finding-icon {
     width: 42px;
     height: 42px;
     min-width: 42px;
@@ -303,9 +303,9 @@
     align-items: center;
     justify-content: center;
     font-size: 18px;
-  }
+}
 
-  .adaptive-finding {
+.adaptive-finding {
     display: flex;
     align-items: flex-start;
     gap: 11px;
@@ -314,74 +314,184 @@
     color: #334155;
     font-size: 14px;
     line-height: 1.6;
-  }
+}
 
-  .adaptive-finding:last-child {
+.adaptive-finding:last-child {
     border-bottom: none;
-  }
+}
 
-  .adaptive-finding i {
+.adaptive-finding i {
     color: #c03939;
     margin-top: 4px;
-  }
+}
 
-  .adaptive-score-text {
+.adaptive-score-text {
     font-size: 13px;
     color: #64748b;
     margin-bottom: 12px;
-  }
+}
 
-  /* Recruiter verification */
+/* Recruiter verification */
 
-  .adaptive-domain-grid {
+.adaptive-domain-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 15px;
     margin: 18px 0;
-  }
+}
 
-  .adaptive-domain-box {
+.adaptive-domain-box {
     background: #f8fafc;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
     padding: 16px;
-  }
+}
 
-  .adaptive-domain-box span {
+.adaptive-domain-box span {
     display: block;
     color: #64748b;
     font-size: 12px;
     margin-bottom: 8px;
-  }
+}
 
-  .adaptive-domain-box strong {
-    font-size: 16px;
+.adaptive-domain-box strong {
+    font-size: 15px;
     overflow-wrap: anywhere;
-  }
+}
 
-  .adaptive-verification-message {
+.adaptive-verification-message {
     padding: 14px;
     background: #f8fafc;
     border-radius: 9px;
     font-size: 14px;
     color: #334155;
     margin: 15px 0;
-  }
+}
 
-  .adaptive-link {
+.adaptive-link {
     color: #0d9488;
     font-weight: 600;
     text-decoration: none;
-  }
+}
 
-  .adaptive-link:hover {
+.adaptive-link:hover {
     text-decoration: underline;
-  }
+}
 
-  /* Lower risk summary */
+/* Independent warnings */
 
-  .adaptive-clear-panel {
-    background: #ffffff;
+.independent-risk-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    border-left: 5px solid #ea580c;
+    border-radius: 10px;
+    padding: 16px;
+    margin: 18px 0;
+    color: #9a3412;
+    text-align: left;
+}
+
+.independent-risk-alert > i {
+    font-size: 21px;
+    color: #ea580c;
+    margin-top: 3px;
+}
+
+.independent-risk-alert strong {
+    display: block;
+    font-size: 15px;
+    margin-bottom: 6px;
+}
+
+.independent-risk-alert p {
+    font-size: 13px;
+    margin: 0 0 6px;
+    color: #9a3412;
+}
+
+.independent-risk-alert small {
+    font-size: 12px;
+    color: #b45309;
+}
+
+/* Email authentication */
+
+.email-auth-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+}
+
+.email-auth-card {
+    padding: 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.email-auth-card h3 {
+    margin: 0 0 8px;
+    color: #14243a;
+}
+
+.email-auth-card p {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 15px;
+}
+
+.email-auth-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+}
+
+.email-auth-info > div {
+    padding: 14px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+}
+
+.email-auth-info span {
+    display: block;
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 6px;
+}
+
+.email-auth-info strong {
+    font-size: 14px;
+    color: #1e293b;
+    overflow-wrap: anywhere;
+}
+
+.email-auth-finding {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    margin-bottom: 9px;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    color: #9a3412;
+    font-size: 14px;
+}
+
+.email-auth-finding i {
+    margin-top: 3px;
+}
+
+/* Lower risk summary */
+
+.adaptive-clear-panel {
+    background: white;
     border: 1px solid #dce8e2;
     border-radius: 14px;
     padding: 24px;
@@ -389,28 +499,28 @@
     align-items: flex-start;
     gap: 15px;
     margin-bottom: 20px;
-  }
+}
 
-  .adaptive-clear-panel i {
+.adaptive-clear-panel i {
     color: #15803d;
     font-size: 25px;
     margin-top: 4px;
-  }
+}
 
-  .adaptive-clear-panel h3 {
+.adaptive-clear-panel h3 {
     color: #15803d;
     margin: 0 0 8px;
-  }
+}
 
-  .adaptive-clear-panel p {
+.adaptive-clear-panel p {
     margin: 0;
     color: #475569;
     font-size: 14px;
-  }
+}
 
-  /* Recommendations */
+/* Recommendations */
 
-  .adaptive-advice-item {
+.adaptive-advice-item {
     display: flex;
     align-items: flex-start;
     gap: 12px;
@@ -419,28 +529,28 @@
     color: #334155;
     font-size: 14px;
     line-height: 1.6;
-  }
+}
 
-  .adaptive-advice-item:last-child {
+.adaptive-advice-item:last-child {
     border-bottom: none;
-  }
+}
 
-  .adaptive-advice-item i {
+.adaptive-advice-item i {
     color: #0d9488;
     margin-top: 4px;
-  }
+}
 
-  /* Expandable sections */
+/* Expandable sections */
 
-  .adaptive-details {
-    background: #ffffff;
+.adaptive-details {
+    background: white;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
     margin-bottom: 14px;
     overflow: hidden;
-  }
+}
 
-  .adaptive-details summary {
+.adaptive-details summary {
     padding: 20px;
     cursor: pointer;
     list-style: none;
@@ -451,89 +561,89 @@
     font-size: 15px;
     font-weight: 600;
     color: #14243a;
-  }
+}
 
-  .adaptive-details summary::-webkit-details-marker {
+.adaptive-details summary::-webkit-details-marker {
     display: none;
-  }
+}
 
-  .adaptive-details summary:hover {
+.adaptive-details summary:hover {
     background: #f8fafc;
-  }
+}
 
-  .adaptive-details summary:focus-visible {
+.adaptive-details summary:focus-visible {
     outline: 2px solid #0d9488;
     outline-offset: -3px;
-  }
+}
 
-  .adaptive-summary-label {
+.adaptive-summary-label {
     display: flex;
     align-items: center;
     gap: 12px;
-  }
+}
 
-  .adaptive-summary-label i {
+.adaptive-summary-label i {
     color: #0d9488;
     font-size: 17px;
-  }
+}
 
-  .adaptive-chevron {
+.adaptive-chevron {
     color: #64748b;
     transition: transform 0.2s ease;
-  }
+}
 
-  .adaptive-details[open] .adaptive-chevron {
+.adaptive-details[open] .adaptive-chevron {
     transform: rotate(180deg);
-  }
+}
 
-  .adaptive-details-body {
+.adaptive-details-body {
     padding: 20px;
     border-top: 1px solid #e2e8f0;
-  }
+}
 
-  .adaptive-details-body p {
+.adaptive-details-body p {
     color: #475569;
     font-size: 14px;
-  }
+}
 
-  .adaptive-details-body h3 {
+.adaptive-details-body h3 {
     margin: 18px 0 10px;
-  }
+}
 
-  .adaptive-details-body ul {
+.adaptive-details-body ul {
     padding-left: 22px;
     color: #475569;
     font-size: 14px;
     line-height: 1.8;
-  }
+}
 
-  /* Technical analysis */
+/* Technical analysis */
 
-  .adaptive-technical-grid {
+.adaptive-technical-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
-  }
+}
 
-  .adaptive-technical-card {
+.adaptive-technical-card {
     padding: 18px;
     background: #f8fafc;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
-  }
+}
 
-  .adaptive-technical-card h3 {
+.adaptive-technical-card h3 {
     margin: 0 0 15px;
-  }
+}
 
-  .adaptive-ml-score {
+.adaptive-ml-score {
     font-size: 30px;
     font-weight: 700;
     color: #0f766e;
     margin: 12px 0;
-  }
+}
 
-  .adaptive-technical-note {
+.adaptive-technical-note {
     padding: 15px;
     background: #f1f5f9;
     border-radius: 9px;
@@ -541,33 +651,29 @@
     color: #475569;
     margin-top: 18px;
     line-height: 1.7;
-  }
+}
 
-  .adaptive-text-preview {
+.adaptive-text-preview {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     background: #f8fafc;
     padding: 16px;
     border: 1px solid #e2e8f0;
     border-radius: 9px;
-  }
+}
 
-  /* Career recommendations */
-
-  .adaptive-career-card {
+.adaptive-career-card {
     border: 1px solid #e2e8f0;
     border-radius: 10px;
     padding: 18px;
     margin: 14px 0;
-  }
+}
 
-  .adaptive-career-card h3 {
+.adaptive-career-card h3 {
     margin-top: 0;
-  }
+}
 
-  /* Disclaimer */
-
-  .adaptive-disclaimer {
+.adaptive-disclaimer {
     margin-top: 25px;
     padding: 18px;
     background: #f8fafc;
@@ -576,63 +682,71 @@
     font-size: 13px;
     color: #64748b;
     line-height: 1.7;
-  }
+}
 
-  .adaptive-disclaimer strong {
+.adaptive-disclaimer strong {
     color: #334155;
-  }
+}
 
-  /* Responsive design */
+/* Responsive layout */
 
-  @media (max-width: 900px) {
+@media (max-width: 1100px) {
+
+    .adaptive-grid.with-headers {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
 
     .adaptive-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+}
 
-  }
-
-  @media (max-width: 650px) {
+@media (max-width: 650px) {
 
     .adaptive-grid,
+    .adaptive-grid.with-headers,
     .adaptive-domain-grid,
-    .adaptive-technical-grid {
-      grid-template-columns: 1fr;
+    .adaptive-technical-grid,
+    .email-auth-grid,
+    .email-auth-info {
+        grid-template-columns: 1fr;
     }
 
     .adaptive-overall {
-      flex-direction: column;
-      text-align: center;
-      padding: 24px 18px;
-      gap: 20px;
+        flex-direction: column;
+        text-align: center;
+        padding: 24px 18px;
+        gap: 20px;
     }
 
     .adaptive-overall-content h2 {
-      font-size: 25px;
+        font-size: 25px;
     }
 
     .adaptive-panel {
-      padding: 18px;
+        padding: 18px;
     }
 
     .report-actions {
-      width: 100%;
+        width: 100%;
     }
 
     .adaptive-details summary {
-      padding: 16px;
+        padding: 16px;
     }
+}
 
-  }
+/* Print layout */
 
-  /* Print report */
-
-  @page {
+@page {
     size: A4;
     margin: 15mm;
-  }
+}
 
-  @media print {
+@media print {
 
     .sidebar,
     .sidebar-overlay,
@@ -645,23 +759,23 @@
     .flash-wrap,
     .no-print,
     button {
-      display: none !important;
+        display: none !important;
     }
 
     .app-layout,
     .main-workspace,
     main.page {
-      display: block !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      margin: 0 !important;
-      padding: 0 !important;
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
     }
 
     body {
-      background: #ffffff !important;
-      color: #000000 !important;
-      font-size: 11pt;
+        background: white !important;
+        color: black !important;
+        font-size: 11pt;
     }
 
     .adaptive-overall,
@@ -669,151 +783,159 @@
     .adaptive-panel,
     .adaptive-details,
     .adaptive-technical-card {
-      box-shadow: none !important;
+        box-shadow: none !important;
     }
 
     .adaptive-overall,
     .adaptive-card,
     .adaptive-technical-card,
-    .adaptive-domain-box {
-      break-inside: avoid;
+    .adaptive-domain-box,
+    .email-auth-card,
+    .email-auth-info > div,
+    .email-auth-finding,
+    .independent-risk-alert {
+        break-inside: avoid;
     }
 
     .adaptive-grid {
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+
+    .adaptive-grid.with-headers {
+        grid-template-columns: repeat(2, 1fr);
     }
 
     .adaptive-card {
-      padding: 12px;
+        padding: 12px;
     }
 
     .adaptive-heading {
-      break-after: avoid;
+        break-after: avoid;
     }
 
     .adaptive-report {
-      print-color-adjust: exact;
-      -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
     }
-
-  }
+}
 
 </style>
 
 
 <div class="adaptive-report">
 
-<!-- ==========================================
-     REPORT HEADER
-=========================================== -->
+<!-- REPORT HEADER -->
 
 <div class="breadcrumb no-print">
-  <a href="{{ url_for('index') }}">Dashboard</a>
-  / Analysis Report
+    <a href="{{ url_for('index') }}">Dashboard</a>
+    / Analysis Report
 </div>
 
 <section class="report-head">
 
-  <div>
+    <div>
 
-    <div class="eyebrow">
-      JOBSHIELD AI · ANALYSIS RESULTS
-    </div>
+        <div class="eyebrow">
+            JOBSHIELD AI · ANALYSIS RESULTS
+        </div>
 
-    <h1>Offer Safety Report</h1>
+        <h1>Offer Safety Report</h1>
 
-    <p>
-      Understand the risks associated with your
-      job or internship offer.
-    </p>
+        <p>
+            Understand the risks associated with your
+            job or internship offer.
+        </p>
 
-    <p class="muted">
-      Report ID: {{ report.id }}
-    </p>
+        <p class="muted">
+            Report ID: {{ report.id }}
+        </p>
 
-    <p class="muted">
-      Analysis time: {{ report.time }}
-    </p>
-
-  </div>
-
-  <div>
-
-    <div class="report-actions">
-
-      {% if report_token %}
-
-        <form action="{{ url_for('download_report') }}"
-              method="POST">
-
-          <input type="hidden"
-                 name="report_token"
-                 value="{{ report_token }}">
-
-          <button type="submit"
-                  class="download-report-btn">
-
-            <i class="fa-solid fa-file-pdf"></i>
-            Download PDF
-
-          </button>
-
-        </form>
-
-      {% endif %}
-
-      <button type="button"
-              class="print-report-btn"
-              onclick="window.print()">
-
-        <i class="fa-solid fa-print"></i>
-        Print Report
-
-      </button>
-
-      <a href="{{ url_for('index') }}"
-         class="back-report-btn">
-
-        <i class="fa-solid fa-arrow-left"></i>
-        Dashboard
-
-      </a>
+        <p class="muted">
+            Analysis time: {{ report.time }}
+        </p>
 
     </div>
 
-    {% if report_token %}
+    <div>
 
-      <p class="report-download-note">
-        Download the complete analysis report.
-        The download link is available for 30 minutes.
-      </p>
+        <div class="report-actions">
 
-    {% endif %}
+            {% if report_token %}
 
-  </div>
+            <form action="{{ url_for('download_report') }}"
+                  method="POST">
+
+                <input type="hidden"
+                       name="report_token"
+                       value="{{ report_token }}">
+
+                <button type="submit"
+                        class="download-report-btn">
+
+                    <i class="fa-solid fa-file-pdf"></i>
+                    Download PDF
+
+                </button>
+
+            </form>
+
+            {% endif %}
+
+            <button type="button"
+                    class="print-report-btn"
+                    onclick="window.print()">
+
+                <i class="fa-solid fa-print"></i>
+                Print Report
+
+            </button>
+
+            <a href="{{ url_for('index') }}"
+               class="back-report-btn">
+
+                <i class="fa-solid fa-arrow-left"></i>
+                Dashboard
+
+            </a>
+
+        </div>
+
+        {% if report_token %}
+
+        <p class="report-download-note">
+            Download the standard PDF analysis report.
+            The download link is available for 30 minutes.
+
+            {% if headers %}
+               Email header findings are included in
+               the downloadable PDF.
+            {% endif %}
+        </p>
+
+        {% endif %}
+
+    </div>
 
 </section>
 
 
-<!-- ==========================================
-     OVERALL RISK ASSESSMENT
-=========================================== -->
+<!-- OVERALL RISK ASSESSMENT -->
 
 {% if report.overall == "High risk" %}
 
-  {% set risk_color = "#c03939" %}
-  {% set risk_title = "High Risk" %}
+    {% set risk_color = "#c03939" %}
+    {% set risk_title = "High Risk" %}
 
 {% elif report.overall == "Needs review" %}
 
-  {% set risk_color = "#b76b12" %}
-  {% set risk_title = "Needs Review" %}
+    {% set risk_color = "#b76b12" %}
+    {% set risk_title = "Needs Review" %}
 
 {% else %}
 
-  {% set risk_color = "#15803d" %}
-  {% set risk_title = "Lower Apparent Risk" %}
+    {% set risk_color = "#15803d" %}
+    {% set risk_title = "Lower Apparent Risk" %}
 
 {% endif %}
 
@@ -821,731 +943,1039 @@
 
 <section class="adaptive-overall">
 
-  <div class="adaptive-score-ring"
-       style="background: conic-gradient(
-         {{ risk_color }} {{ score_value }}%,
-         #e8edf3 {{ score_value }}%
-       );">
+    <div class="adaptive-score-ring"
+         style="background:conic-gradient(
+             {{ risk_color }} {{ score_value }}%,
+             #e8edf3 {{ score_value }}%
+         );">
 
-    <div class="adaptive-score-inner">
+        <div class="adaptive-score-inner">
 
-      <strong style="color:{{ risk_color }}">
-        {{ report.score }}
-      </strong>
+            <strong style="color:{{ risk_color }}">
+                {{ report.score }}
+            </strong>
 
-      <span>out of 100</span>
+            <span>out of 100</span>
+
+        </div>
 
     </div>
 
-  </div>
+    <div class="adaptive-overall-content">
 
-  <div class="adaptive-overall-content">
+        <div class="adaptive-eyebrow">
+            OVERALL RISK ASSESSMENT
+        </div>
 
-    <div class="adaptive-eyebrow">
-      OVERALL RISK ASSESSMENT
+        <h2 style="color:{{ risk_color }}">
+
+            <i class="fa-solid fa-shield-halved"></i>
+
+            {{ risk_title }}
+
+        </h2>
+
+        {% if report.overall == "High risk" %}
+
+            <p>
+                Significant warning indicators were detected.
+                Do not make payments or share sensitive
+                information until the offer is independently
+                verified.
+            </p>
+
+        {% elif report.overall == "Needs review" %}
+
+            <p>
+                Some aspects of this offer require further
+                verification. Proceed carefully and confirm
+                the recruiter and company details.
+            </p>
+
+        {% else %}
+
+            <p>
+                The combined screening score indicates fewer
+                warning signs. This does not guarantee
+                that the offer is genuine.
+            </p>
+
+        {% endif %}
+
+
+        <!-- Independent communication warning -->
+
+        {% if communication_warning %}
+
+        <div class="independent-risk-alert">
+
+            <i class="fa-solid fa-triangle-exclamation"></i>
+
+            <div>
+
+                <strong>
+                    Communication Requires Review
+                </strong>
+
+                <p>
+                    The independent communication model
+                    detected a suspicious recruitment pattern.
+                    Verify the message before proceeding,
+                    even if the overall risk score is low.
+                </p>
+
+                <small>
+                    This warning is independent of the
+                    combined risk score.
+                </small>
+
+            </div>
+
+        </div>
+
+        {% endif %}
+
+
+        <!-- Independent email header warning -->
+
+        {% if header_warning %}
+
+        <div class="independent-risk-alert">
+
+            <i class="fa-solid fa-envelope"></i>
+
+            <div>
+
+                <strong>
+                    Email Headers Require Review
+                </strong>
+
+                <p>
+                    {{ headers.warnings | length }}
+                    email header warning indicator(s)
+                    were detected in the uploaded email.
+                    Review these findings before responding.
+                </p>
+
+                <small>
+                    Header findings are not independently
+                    authenticated and do not change the
+                    combined risk score.
+                </small>
+
+            </div>
+
+        </div>
+
+        {% endif %}
+
+        <p>
+            <strong>Company:</strong>
+            {{ report.company }}
+        </p>
+
+        <p class="adaptive-risk-note">
+            This is a screening score, not a confirmed
+            fraud verdict or calibrated fraud probability.
+        </p>
+
     </div>
-
-    <h2 style="color:{{ risk_color }}">
-
-      {% if report.overall == "High risk" %}
-
-        <i class="fa-solid fa-shield-halved"></i>
-
-      {% elif report.overall == "Needs review" %}
-
-        <i class="fa-solid fa-triangle-exclamation"></i>
-
-      {% else %}
-
-        <i class="fa-solid fa-shield"></i>
-
-      {% endif %}
-
-      {{ risk_title }}
-
-    </h2>
-
-    {% if report.overall == "High risk" %}
-
-      <p>
-        Significant warning indicators were detected.
-        Do not make payments or share sensitive
-        information until the offer is independently
-        verified.
-      </p>
-
-    {% elif report.overall == "Needs review" %}
-
-      <p>
-        Some aspects of this offer require further
-        verification. Proceed carefully and confirm
-        the recruiter and company details.
-      </p>
-
-    {% else %}
-
-      <p>
-        The combined screening score indicates fewer
-        warning signs. This does not guarantee that
-        the offer is genuine.
-      </p>
-
-    {% endif %}
-
-    {% if communication_warning %}
-
-      <p style="color:#b45309;font-weight:600">
-
-        <i class="fa-solid fa-circle-info"></i>
-
-        The independent communication model also
-        detected a suspicious pattern. Review this
-        finding even if the overall score is low.
-
-      </p>
-
-    {% endif %}
-
-    <p>
-      <strong>Company:</strong>
-      {{ report.company }}
-    </p>
-
-    <p class="adaptive-risk-note">
-
-      This is a screening score, not a confirmed
-      fraud verdict or calibrated fraud probability.
-
-    </p>
-
-  </div>
 
 </section>
 
 
-<!-- ==========================================
-     QUICK ANALYSIS SUMMARY
-=========================================== -->
+<!-- QUICK ANALYSIS SUMMARY -->
 
 <div class="adaptive-heading">
 
-  <div class="adaptive-eyebrow">
-    AT A GLANCE
-  </div>
+    <div class="adaptive-eyebrow">
+        AT A GLANCE
+    </div>
 
-  <h2>Quick Analysis Summary</h2>
+    <h2>Quick Analysis Summary</h2>
 
-  <p>
-    Understand which parts of your offer require
-    attention.
-  </p>
+    <p>
+        Understand which parts of your offer require attention.
+    </p>
 
 </div>
 
-<div class="adaptive-grid">
+<div class="adaptive-grid {% if headers %}with-headers{% endif %}">
 
-  <!-- JOB CONTENT -->
+    <!-- Job content -->
 
-  <div class="adaptive-card">
+    <div class="adaptive-card">
 
-    <div class="adaptive-card-icon">
+        <div class="adaptive-card-icon">
+            <i class="fa-solid fa-file-lines"></i>
+        </div>
 
-      <i class="fa-solid fa-file-lines"></i>
+        <h3>Job Offer Content</h3>
 
-    </div>
+        {% if content_level == "high risk" %}
 
-    <h3>Job Offer Content</h3>
+            <span class="adaptive-status adaptive-danger">
+                High Risk
+            </span>
 
-    {% if content_level == "high risk" %}
+            <p>
+                Suspicious indicators were detected
+                in the submitted job offer.
+            </p>
 
-      <span class="adaptive-status adaptive-danger">
-        High Risk
-      </span>
+        {% elif content_level == "needs review" %}
 
-      <p>
-        Suspicious indicators were detected in the
-        submitted job offer.
-      </p>
+            <span class="adaptive-status adaptive-warning">
+                Needs Review
+            </span>
 
-    {% elif content_level == "needs review" %}
+            <p>
+                Some content requires further verification.
+            </p>
 
-      <span class="adaptive-status adaptive-warning">
-        Needs Review
-      </span>
+        {% elif "lower" in content_level %}
 
-      <p>
-        Some content requires further verification.
-      </p>
+            <span class="adaptive-status adaptive-safe">
+                Lower Apparent Risk
+            </span>
 
-    {% elif "lower" in content_level %}
+            <p>
+                Fewer suspicious content indicators
+                were detected.
+            </p>
 
-      <span class="adaptive-status adaptive-safe">
-        Lower Apparent Risk
-      </span>
+        {% else %}
 
-      <p>
-        Fewer suspicious content indicators were
-        detected.
-      </p>
+            <span class="adaptive-status adaptive-neutral">
+                Not Assessed
+            </span>
 
-    {% else %}
+            <p>Job content assessment is unavailable.</p>
 
-      <span class="adaptive-status adaptive-neutral">
-        Not Assessed
-      </span>
-
-      <p>
-        Job content assessment is unavailable.
-      </p>
-
-    {% endif %}
-
-  </div>
-
-
-  <!-- RECRUITER EMAIL -->
-
-  <div class="adaptive-card">
-
-    <div class="adaptive-card-icon">
-
-      <i class="fa-solid fa-envelope"></i>
+        {% endif %}
 
     </div>
 
-    <h3>Recruiter Email</h3>
 
-    {% if not sender_assessed %}
+    <!-- Recruiter email -->
 
-      <span class="adaptive-status adaptive-neutral">
-        Not Assessed
-      </span>
+    <div class="adaptive-card">
 
-      <p>
-        No recruiter email was provided.
-      </p>
+        <div class="adaptive-card-icon">
+            <i class="fa-solid fa-envelope"></i>
+        </div>
 
-    {% elif sender_level == "high risk"
-         or company_level == "high risk" %}
+        <h3>Recruiter Email</h3>
 
-      <span class="adaptive-status adaptive-danger">
-        High Risk
-      </span>
+        {% if not sender_assessed %}
 
-      <p>
-        Suspicious recruiter email indicators were
-        detected.
-      </p>
+            <span class="adaptive-status adaptive-neutral">
+                Not Assessed
+            </span>
 
-    {% elif sender_warning %}
+            <p>No recruiter email was provided.</p>
 
-      <span class="adaptive-status adaptive-warning">
-        Needs Review
-      </span>
+        {% elif sender_level == "high risk"
+                or company_level == "high risk" %}
 
-      <p>
-        Independent recruiter verification is
-        recommended.
-      </p>
+            <span class="adaptive-status adaptive-danger">
+                High Risk
+            </span>
 
-    {% elif report.company_check.match == true %}
+            <p>
+                Suspicious recruiter email indicators
+                were detected.
+            </p>
 
-      <span class="adaptive-status adaptive-safe">
-        Domain Match
-      </span>
+        {% elif sender_warning %}
 
-      <p>
-        The recruiter domain matches the comparison
-        domain. This does not prove authenticity.
-      </p>
+            <span class="adaptive-status adaptive-warning">
+                Needs Review
+            </span>
 
-    {% elif "lower" in sender_level %}
+            <p>
+                Independent recruiter verification
+                is recommended.
+            </p>
 
-      <span class="adaptive-status adaptive-safe">
-        Lower Apparent Risk
-      </span>
+        {% elif report.company_check.match == true %}
 
-      <p>
-        Fewer sender warning indicators were detected.
-      </p>
+            <span class="adaptive-status adaptive-safe">
+                Domain Match
+            </span>
 
-    {% else %}
+            <p>
+                The recruiter domain matches the comparison
+                domain. This does not prove authenticity.
+            </p>
 
-      <span class="adaptive-status adaptive-neutral">
-        Not Verified
-      </span>
+        {% elif "lower" in sender_level %}
 
-      <p>
-        Recruiter authenticity could not be established.
-      </p>
+            <span class="adaptive-status adaptive-safe">
+                Lower Apparent Risk
+            </span>
 
-    {% endif %}
+            <p>
+                Fewer sender warning indicators were detected.
+            </p>
 
-  </div>
+        {% else %}
 
+            <span class="adaptive-status adaptive-neutral">
+                Not Verified
+            </span>
 
-  <!-- COMMUNICATION -->
+            <p>
+                Recruiter authenticity could not be established.
+            </p>
 
-  <div class="adaptive-card">
-
-    <div class="adaptive-card-icon">
-
-      <i class="fa-solid fa-comments"></i>
+        {% endif %}
 
     </div>
 
-    <h3>Communication</h3>
 
-    {% if communication_warning %}
+    <!-- Communication -->
 
-      <span class="adaptive-status adaptive-danger">
-        Suspicious Pattern
-      </span>
+    <div class="adaptive-card">
 
-      <p>
-        The communication model detected a
-        potentially fraudulent pattern.
-      </p>
+        <div class="adaptive-card-icon">
+            <i class="fa-solid fa-comments"></i>
+        </div>
 
-    {% elif report.communication.prediction == "Genuine" %}
+        <h3>Communication</h3>
 
-      <span class="adaptive-status adaptive-safe">
-        No ML Alert
-      </span>
+        {% if communication_warning %}
 
-      <p>
-        The communication model did not flag
-        the submitted text as fraudulent.
-      </p>
+            <span class="adaptive-status adaptive-danger">
+                Suspicious Pattern
+            </span>
 
-    {% else %}
+            <p>
+                The communication model detected
+                a potentially fraudulent pattern.
+            </p>
 
-      <span class="adaptive-status adaptive-neutral">
-        Not Assessed
-      </span>
+        {% elif report.communication.prediction == "Genuine" %}
 
-      <p>
-        Communication analysis is unavailable.
-      </p>
+            <span class="adaptive-status adaptive-safe">
+                No ML Alert
+            </span>
+
+            <p>
+                The communication model did not flag
+                the submitted text as fraudulent.
+            </p>
+
+        {% else %}
+
+            <span class="adaptive-status adaptive-neutral">
+                Not Assessed
+            </span>
+
+            <p>Communication analysis is unavailable.</p>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- Email header summary -->
+
+    {% if headers %}
+
+    <div class="adaptive-card">
+
+        <div class="adaptive-card-icon">
+            <i class="fa-solid fa-envelope-circle-check"></i>
+        </div>
+
+        <h3>Email Headers</h3>
+
+        {% if header_warning %}
+
+            <span class="adaptive-status adaptive-warning">
+                Needs Review
+            </span>
+
+            <p>
+                {{ headers.warnings | length }}
+                header warning indicator(s) detected.
+            </p>
+
+        {% elif headers.spf == "Not available"
+                and headers.dkim == "Not available"
+                and headers.dmarc == "Not available" %}
+
+            <span class="adaptive-status adaptive-neutral">
+                Authentication Unavailable
+            </span>
+
+            <p>
+                No authentication results were found
+                in the supplied headers.
+            </p>
+
+        {% else %}
+
+            <span class="adaptive-status adaptive-neutral">
+                No Header Alert
+            </span>
+
+            <p>
+                No configured header warning was detected.
+                Authenticity remains unverified.
+            </p>
+
+        {% endif %}
+
+        <p>
+            <a href="#email-authentication"
+               class="adaptive-link">
+                View header analysis
+            </a>
+        </p>
+
+    </div>
 
     {% endif %}
-
-  </div>
 
 </div>
 
 
-<!-- ==========================================
-     ADAPTIVE RISK FINDINGS
-=========================================== -->
+<!-- PERSONALIZED RISK FINDINGS -->
 
 {% if has_warning %}
 
-  <div class="adaptive-heading">
+<div class="adaptive-heading">
 
     <div class="adaptive-eyebrow">
-      PERSONALIZED RISK FINDINGS
+        PERSONALIZED RISK FINDINGS
     </div>
 
     <h2>What Requires Your Attention?</h2>
 
     <p>
-      Relevant findings based on the suspicious
-      indicators detected in your offer.
+        Relevant findings based on the suspicious
+        indicators detected in your offer.
     </p>
 
-  </div>
+</div>
 
 
-  <!-- ========================================
-       DISPLAY CONTENT FINDINGS ONLY IF RISKY
-  ========================================= -->
+<!-- Content warning -->
 
-  {% if content_warning %}
+{% if content_warning %}
 
-    <section class="adaptive-panel">
+<section class="adaptive-panel">
 
-      <div class="adaptive-panel-header">
+    <div class="adaptive-panel-header">
 
         <div class="adaptive-finding-icon">
-
-          <i class="fa-solid fa-file-circle-exclamation"></i>
-
+            <i class="fa-solid fa-file-circle-exclamation"></i>
         </div>
 
         <div>
 
-          <h3>Suspicious Job Offer Content</h3>
+            <h3>Suspicious Job Offer Content</h3>
 
-          <p>
-            Warning indicators found in the offer.
-          </p>
+            <p>Warning indicators found in the offer.</p>
 
         </div>
 
-      </div>
+    </div>
 
-      <p class="adaptive-score-text">
+    <p class="adaptive-score-text">
 
         <strong>Content risk score:</strong>
+
         {{ report.content.score }}/100
 
-        &nbsp;·&nbsp;
+        · {{ report.content.level }}
 
-        {{ report.content.level }}
+    </p>
 
-      </p>
-
-      {% if report.content.signals %}
+    {% if report.content.signals %}
 
         {% for signal in report.content.signals | unique %}
 
-          <div class="adaptive-finding">
+        <div class="adaptive-finding">
 
             <i class="fa-solid fa-circle-exclamation"></i>
 
             <div>{{ signal }}</div>
 
-          </div>
+        </div>
 
         {% endfor %}
 
-      {% elif report.content.reasons %}
+    {% elif report.content.reasons %}
 
         {% for reason in report.content.reasons | unique %}
 
-          <div class="adaptive-finding">
+        <div class="adaptive-finding">
 
             <i class="fa-solid fa-circle-exclamation"></i>
 
             <div>{{ reason }}</div>
 
-          </div>
+        </div>
 
         {% endfor %}
 
-      {% else %}
+    {% else %}
 
-        <p>
-          The content screening assessment indicates
-          that further verification is required.
-        </p>
+        <p>Further content verification is required.</p>
 
-      {% endif %}
+    {% endif %}
 
-    </section>
+</section>
 
-  {% endif %}
+{% endif %}
 
 
-  <!-- ========================================
-       DISPLAY EMAIL FINDINGS ONLY IF RISKY
-  ========================================= -->
+<!-- Recruiter warning -->
 
-  {% if sender_warning %}
+{% if sender_warning %}
 
-    <section class="adaptive-panel">
+<section class="adaptive-panel">
 
-      <div class="adaptive-panel-header">
+    <div class="adaptive-panel-header">
 
         <div class="adaptive-finding-icon">
-
-          <i class="fa-solid fa-envelope-circle-check"></i>
-
+            <i class="fa-solid fa-envelope-circle-check"></i>
         </div>
 
         <div>
 
-          <h3>Recruiter Email Verification</h3>
+            <h3>Recruiter Email Verification</h3>
 
-          <p>
-            Suspicious or unverified recruiter
-            information.
-          </p>
+            <p>Suspicious or unverified recruiter information.</p>
 
         </div>
 
-      </div>
+    </div>
 
-      <p>
-
+    <p>
         <strong>Recruiter email:</strong>
         {{ report.sender }}
+    </p>
 
-      </p>
-
-      <p>
-
+    <p>
         <strong>Claimed company:</strong>
         {{ report.company }}
+    </p>
 
-      </p>
-
-      <div class="adaptive-domain-grid">
-
-        <div class="adaptive-domain-box">
-
-          <span>Recruiter email domain</span>
-
-          <strong style="color:#c03939">
-
-            {{ report.company_check.sender_domain
-               or report.sender_check.domain
-               or "Not available" }}
-
-          </strong>
-
-        </div>
+    <div class="adaptive-domain-grid">
 
         <div class="adaptive-domain-box">
 
-          <span>Company comparison domain</span>
+            <span>Recruiter email domain</span>
 
-          <strong>
+            <strong style="color:#c03939">
 
-            {{ report.company_check.official_domain
-               or "Not available" }}
+                {{ report.company_check.sender_domain
+                   or report.sender_check.domain
+                   or "Not available" }}
 
-          </strong>
-
-        </div>
-
-      </div>
-
-      {% if report.company_check.warning_type %}
-
-        <p>
-
-          <strong>Email classification:</strong>
-
-          {{ report.company_check.warning_type }}
-
-        </p>
-
-      {% endif %}
-
-      {% if report.company_check.message %}
-
-        <div class="adaptive-verification-message">
-
-          {{ report.company_check.message }}
+            </strong>
 
         </div>
 
-      {% endif %}
+        <div class="adaptive-domain-box">
 
-      {% set email_reasons =
+            <span>Company comparison domain</span>
+
+            <strong>
+
+                {{ report.company_check.official_domain
+                   or "Not available" }}
+
+            </strong>
+
+        </div>
+
+    </div>
+
+    {% if report.company_check.warning_type %}
+
+    <p>
+
+        <strong>Email classification:</strong>
+
+        {{ report.company_check.warning_type }}
+
+    </p>
+
+    {% endif %}
+
+    {% if report.company_check.message %}
+
+    <div class="adaptive-verification-message">
+
+        {{ report.company_check.message }}
+
+    </div>
+
+    {% endif %}
+
+    {% set email_reasons =
         (report.sender_check.reasons or [])
         + (report.company_check.reasons or [])
-      %}
+    %}
 
-      {% for reason in email_reasons | unique %}
+    {% for reason in email_reasons | unique %}
 
-        <div class="adaptive-finding">
+    <div class="adaptive-finding">
 
-          <i class="fa-solid fa-circle-exclamation"></i>
+        <i class="fa-solid fa-circle-exclamation"></i>
 
-          <div>{{ reason }}</div>
+        <div>{{ reason }}</div>
 
-        </div>
+    </div>
 
-      {% endfor %}
+    {% endfor %}
 
-      {% if report.company_check.lookup
-            and report.company_check.lookup.official_website %}
+    {% if report.company_check.lookup
+          and report.company_check.lookup.official_website %}
 
-        <p style="margin-top:18px">
+    <p>
 
-          <strong>Company website found:</strong>
+        <strong>Company website found:</strong>
 
-          <a href="{{ report.company_check.lookup.official_website }}"
-             target="_blank"
-             rel="noopener noreferrer"
-             class="adaptive-link">
+        <a href="{{ report.company_check.lookup.official_website }}"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="adaptive-link">
 
             {{ report.company_check.lookup.official_website }}
 
             <i class="fa-solid fa-arrow-up-right-from-square"></i>
 
-          </a>
+        </a>
 
-        </p>
+    </p>
 
-        <p class="adaptive-risk-note">
+    <p class="adaptive-risk-note">
+        Website information obtained through Wikidata.
+        Verify the website independently before trusting
+        the recruiter.
+    </p>
 
-          Website information obtained through
-          Wikidata. Verify the website independently
-          before trusting the recruiter.
+    {% elif report.company_search_url %}
 
-        </p>
+    <p>
 
-      {% elif report.company_search_url %}
-
-        <p style="margin-top:18px">
-
-          <a href="{{ report.company_search_url }}"
-             target="_blank"
-             rel="noopener noreferrer"
-             class="adaptive-link">
+        <a href="{{ report.company_search_url }}"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="adaptive-link">
 
             Search for the company's official website
 
-            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+        </a>
 
-          </a>
+    </p>
 
-        </p>
+    {% endif %}
 
-      {% endif %}
+</section>
 
-    </section>
-
-  {% endif %}
+{% endif %}
 
 
-  <!-- ========================================
-       DISPLAY COMMUNICATION IF SUSPICIOUS
-  ========================================= -->
+<!-- Communication warning -->
 
-  {% if communication_warning %}
+{% if communication_warning %}
 
-    <section class="adaptive-panel">
+<section class="adaptive-panel">
 
-      <div class="adaptive-panel-header">
+    <div class="adaptive-panel-header">
 
         <div class="adaptive-finding-icon">
-
-          <i class="fa-solid fa-comment-dots"></i>
-
+            <i class="fa-solid fa-comment-dots"></i>
         </div>
 
         <div>
 
-          <h3>Suspicious Communication Pattern</h3>
+            <h3>Suspicious Communication Pattern</h3>
 
-          <p>
-            Independent communication screening result.
-          </p>
+            <p>Independent communication screening result.</p>
 
         </div>
 
-      </div>
+    </div>
 
-      <p>
+    <p>
+        The communication model identified a potentially
+        fraudulent pattern in the submitted recruitment text.
+    </p>
 
-        The communication model identified a
-        potentially fraudulent pattern in the
-        submitted recruitment text.
-
-      </p>
-
-      {% if report.communication.message %}
+    {% if report.communication.message %}
 
         <p>{{ report.communication.message }}</p>
 
-      {% endif %}
+    {% endif %}
 
-      <div class="adaptive-technical-note">
+    <div class="adaptive-technical-note">
 
-        <i class="fa-solid fa-circle-info"></i>
+        This is an independent machine-learning prediction.
+        It does not confirm fraud and does not directly
+        change the overall risk score.
 
-        This is an independent machine-learning
-        prediction. It does not confirm fraud and
-        does not directly change the overall risk
-        score.
+    </div>
 
-      </div>
+</section>
 
-    </section>
+{% endif %}
 
-  {% endif %}
+
+<!-- Header warning summary -->
+
+{% if header_warning %}
+
+<section class="adaptive-panel">
+
+    <div class="adaptive-panel-header">
+
+        <div class="adaptive-finding-icon">
+            <i class="fa-solid fa-envelope"></i>
+        </div>
+
+        <div>
+
+            <h3>Suspicious Email Header Indicators</h3>
+
+            <p>
+                Additional findings from the uploaded EML file.
+            </p>
+
+        </div>
+
+    </div>
+
+    <p>
+        The supplied email headers contain
+        {{ headers.warnings | length }}
+        warning indicator(s).
+    </p>
+
+    <a href="#email-authentication"
+       class="adaptive-link">
+
+        Review email authentication findings
+
+        <i class="fa-solid fa-arrow-down"></i>
+
+    </a>
+
+</section>
+
+{% endif %}
 
 
 {% else %}
 
 
-  <!-- ========================================
-       NO MAJOR RISK FINDINGS
-  ========================================= -->
+<!-- No major alerts -->
 
-  {% if content_assessed
-        or sender_assessed
-        or report.communication.prediction == "Genuine" %}
+{% if content_assessed or sender_assessed
+      or report.communication.prediction == "Genuine"
+      or headers %}
 
-    <div class="adaptive-clear-panel">
+<div class="adaptive-clear-panel">
 
-      <i class="fa-solid fa-circle-check"></i>
+    <i class="fa-solid fa-circle-check"></i>
 
-      <div>
+    <div>
 
         <h3>No Major Risk Alerts</h3>
 
         <p>
+            No major alerts were returned by the available
+            analysis categories. However, independently
+            verify the offer before accepting it.
+        </p>
 
-          No major alerts were returned by the
-          available analysis categories. However,
-          independently verify the offer before
-          accepting it.
+        {% if not content_assessed
+              or not sender_assessed
+              or headers %}
+
+        <p style="margin-top:10px">
+
+            Missing or independently unverified information
+            should not be considered verified.
 
         </p>
 
-        {% if not content_assessed or not sender_assessed %}
-
-          <p style="margin-top:10px">
-
-            Some information was unavailable or
-            not assessed. Missing information
-            should not be considered verified.
-
-          </p>
-
         {% endif %}
-
-      </div>
 
     </div>
 
-  {% else %}
+</div>
 
-    <section class="adaptive-panel">
+{% else %}
 
-      <h3>Insufficient Assessment Information</h3>
+<section class="adaptive-panel">
 
-      <p>
+    <h3>Insufficient Assessment Information</h3>
 
-        Provide additional job offer or recruiter
-        information for a more useful assessment.
+    <p>
+        Provide additional job offer or recruiter information
+        for a more useful assessment.
+    </p>
 
-      </p>
+</section>
 
-    </section>
-
-  {% endif %}
+{% endif %}
 
 {% endif %}
 
 
-<!-- ==========================================
-     PERSONALIZED SAFETY RECOMMENDATIONS
-=========================================== -->
+<!-- EMAIL AUTHENTICATION ANALYSIS -->
+
+{% if headers %}
+
+<div class="adaptive-heading" id="email-authentication">
+
+    <div class="adaptive-eyebrow">
+        ADVANCED EMAIL SCREENING
+    </div>
+
+    <h2>Email Authentication Analysis</h2>
+
+    <p>
+        Technical findings extracted from the uploaded
+        email headers.
+    </p>
+
+</div>
+
+<section class="adaptive-panel">
+
+    <div class="adaptive-panel-header">
+
+        <div class="adaptive-card-icon"
+             style="margin-bottom:0">
+
+            <i class="fa-solid fa-envelope-circle-check"></i>
+
+        </div>
+
+        <div>
+
+            <h3>Email Header Assessment</h3>
+
+            {% if header_warning %}
+
+                <span class="adaptive-status adaptive-warning">
+                    Needs Review
+                </span>
+
+            {% elif headers.spf == "Not available"
+                    and headers.dkim == "Not available"
+                    and headers.dmarc == "Not available" %}
+
+                <span class="adaptive-status adaptive-neutral">
+                    Authentication Unavailable
+                </span>
+
+            {% else %}
+
+                <span class="adaptive-status adaptive-neutral">
+                    No Header Warning Detected
+                </span>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <div class="email-auth-grid">
+
+        {% for name, result, description in [
+
+            (
+                "SPF",
+                headers.spf,
+                "Sender server authorization"
+            ),
+
+            (
+                "DKIM",
+                headers.dkim,
+                "Email signature authentication"
+            ),
+
+            (
+                "DMARC",
+                headers.dmarc,
+                "Sender domain authentication and alignment"
+            )
+
+        ] %}
+
+        <div class="email-auth-card">
+
+            <h3>{{ name }}</h3>
+
+            <p>{{ description }}</p>
+
+            {% if "fail" in result or "permerror" in result %}
+
+                <span class="adaptive-status adaptive-danger">
+
+                    Reported {{ result | upper }}
+
+                </span>
+
+            {% elif result == "pass" %}
+
+                <span class="adaptive-status adaptive-neutral">
+
+                    Reported Pass
+
+                </span>
+
+            {% else %}
+
+                <span class="adaptive-status adaptive-neutral">
+
+                    {{ result | title }}
+
+                </span>
+
+            {% endif %}
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <h3>Extracted Email Information</h3>
+
+    <div class="email-auth-info">
+
+        {% for label, value in [
+
+            ("From Address", headers.from_email),
+
+            ("Reply-To Address", headers.reply_to),
+
+            ("Return-Path", headers.return_path),
+
+            ("Sender Domain", headers.from_domain),
+
+            ("Received Header Count", headers.received_count),
+
+            ("Message ID", headers.message_id),
+
+            ("Verification Status", headers.verification)
+
+        ] %}
+
+        <div>
+
+            <span>{{ label }}</span>
+
+            <strong>{{ value }}</strong>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% if headers.warnings %}
+
+        <h3>Detected Header Warning Signs</h3>
+
+        {% for warning in headers.warnings | unique %}
+
+        <div class="email-auth-finding">
+
+            <i class="fa-solid fa-triangle-exclamation"></i>
+
+            <span>{{ warning }}</span>
+
+        </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="adaptive-technical-note">
+
+            No configured header warning was detected.
+            This does not establish email authenticity.
+
+        </div>
+
+    {% endif %}
+
+    {% if headers.advice %}
+
+        <h3 style="margin-top:24px">
+
+            Email Safety Recommendations
+
+        </h3>
+
+        {% for advice in headers.advice | unique %}
+
+        <div class="adaptive-advice-item">
+
+            <i class="fa-solid fa-shield-halved"></i>
+
+            <div>{{ advice }}</div>
+
+        </div>
+
+        {% endfor %}
+
+    {% endif %}
+
+    <div class="adaptive-technical-note">
+
+        <strong>Authentication Limitations</strong>
+
+        <p>{{ headers.note }}</p>
+
+        <p>
+            Authentication results are reported values
+            from the supplied file, not independently
+            verified authentication results.
+        </p>
+
+        <p>
+            Email header findings are independent
+            of the combined risk score.
+        </p>
+
+    </div>
+
+</section>
+
+{% endif %}
+
+
+<!-- SAFETY GUIDANCE -->
 
 <div class="adaptive-heading">
 
-  <div class="adaptive-eyebrow">
-    SAFETY GUIDANCE
-  </div>
+    <div class="adaptive-eyebrow">
+        SAFETY GUIDANCE
+    </div>
 
-  <h2>What Should You Do Next?</h2>
+    <h2>What Should You Do Next?</h2>
 
-  <p>
-    Recommended actions based on your analysis.
-  </p>
+    <p>Recommended actions based on your analysis.</p>
 
 </div>
 
 {% set guidance = namespace(items=[]) %}
 
-{# Content-specific recommendations #}
 {% if content_warning %}
 
     {% set guidance.items = guidance.items + [
@@ -1554,30 +1984,38 @@
 
 {% endif %}
 
-
-{# Recruiter-specific recommendations #}
-{% if sender_warning %}
+{% if header_warning %}
 
     {% set guidance.items = guidance.items + [
-        "Verify the recruiter's identity through the company's official careers or contact page.",
+        "Review the email authentication results using your original email provider before responding."
+    ] %}
+
+{% endif %}
+
+{% if sender_warning or header_warning or communication_warning %}
+
+    {% set guidance.items = guidance.items + [
+        "Verify the recruiter through the company's official careers or contact page."
+    ] %}
+
+{% endif %}
+
+{% if sender_warning and not headers %}
+
+    {% set guidance.items = guidance.items + [
         "Check SPF, DKIM and DMARC authentication results in the original email headers, if available."
     ] %}
 
 {% endif %}
 
-
-{# Communication-specific recommendations #}
 {% if communication_warning %}
 
     {% set guidance.items = guidance.items + [
-        "Independently confirm the recruitment message through the company's official contact channels.",
         "Avoid responding to urgent or pressure-based recruitment requests."
     ] %}
 
 {% endif %}
 
-
-{# Missing recruiter information #}
 {% if not sender_assessed %}
 
     {% set guidance.items = guidance.items + [
@@ -1586,15 +2024,11 @@
 
 {% endif %}
 
-
-{# General safety recommendations #}
 {% set guidance.items = guidance.items + [
     "Verify the vacancy through the company's official careers website.",
     "Never share OTPs, passwords or sensitive banking information with recruiters."
 ] %}
 
-
-{# General payment advice only when content warning is absent #}
 {% if not content_warning %}
 
     {% set guidance.items = guidance.items + [
@@ -1603,991 +2037,944 @@
 
 {% endif %}
 
-
 {% set unique_guidance = guidance.items | unique | list %}
 
 <section class="adaptive-panel">
 
-  {% for item in unique_guidance[:4] %}
+    {% for item in unique_guidance[:4] %}
 
     <div class="adaptive-advice-item">
 
-      <i class="fa-solid fa-shield-halved"></i>
+        <i class="fa-solid fa-shield-halved"></i>
 
-      <div>{{ item }}</div>
+        <div>{{ item }}</div>
 
     </div>
 
-  {% endfor %}
+    {% endfor %}
 
-  {% if unique_guidance | length > 4 %}
+    {% if unique_guidance | length > 4 %}
 
     <details class="adaptive-details"
              style="margin-top:18px;margin-bottom:0">
 
-      <summary>
+        <summary>
+
+            <span class="adaptive-summary-label">
+
+                <i class="fa-solid fa-list-check"></i>
+
+                More Safety Recommendations
+
+            </span>
+
+            <i class="fa-solid fa-chevron-down adaptive-chevron"></i>
+
+        </summary>
+
+        <div class="adaptive-details-body">
+
+            {% for item in unique_guidance[4:] %}
+
+            <div class="adaptive-advice-item">
+
+                <i class="fa-solid fa-shield-halved"></i>
+
+                <div>{{ item }}</div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </details>
+
+    {% endif %}
+
+</section>
+
+
+<!-- COMPLETE ANALYSIS DETAILS -->
+
+<div class="adaptive-heading">
+
+    <div class="adaptive-eyebrow">
+        ANALYSIS TRANSPARENCY
+    </div>
+
+    <h2>Complete Analysis Details</h2>
+
+    <p>
+        Expand the sections below to understand
+        how the assessment was generated.
+    </p>
+
+</div>
+
+
+<!-- MACHINE LEARNING DETAILS -->
+
+<details class="adaptive-details">
+
+    <summary>
 
         <span class="adaptive-summary-label">
 
-          <i class="fa-solid fa-list-check"></i>
+            <i class="fa-solid fa-brain"></i>
 
-          More Safety Recommendations
+            Machine Learning Analysis
 
         </span>
 
         <i class="fa-solid fa-chevron-down adaptive-chevron"></i>
 
-      </summary>
+    </summary>
 
-      <div class="adaptive-details-body">
+    <div class="adaptive-details-body">
 
-        {% for item in unique_guidance[4:] %}
+        <div class="adaptive-technical-grid">
 
-          <div class="adaptive-advice-item">
+            <!-- Job description model -->
 
-            <i class="fa-solid fa-shield-halved"></i>
+            <div class="adaptive-technical-card">
 
-            <div>{{ item }}</div>
+                <h3>Job Description Model</h3>
 
-          </div>
+                <p>
+                    <strong>Training dataset:</strong>
+                    EMSCAD
+                </p>
 
-        {% endfor %}
+                <p>
+                    <strong>Algorithm:</strong>
+                    TF-IDF + Logistic Regression
+                </p>
 
-      </div>
+                {% if report.content.ml_prediction == 1 %}
 
-    </details>
+                    <span class="adaptive-status adaptive-danger">
+                        Fraudulent Class Predicted
+                    </span>
 
-  {% endif %}
+                {% elif report.content.ml_prediction == 0 %}
 
-</section>
+                    <span class="adaptive-status adaptive-safe">
+                        Genuine Class Predicted
+                    </span>
+
+                {% else %}
+
+                    <span class="adaptive-status adaptive-neutral">
+                        Not Assessed
+                    </span>
+
+                {% endif %}
+
+                {% if report.content.ml_score is defined
+                      and report.content.ml_score is not none %}
+
+                    <div class="adaptive-ml-score">
+
+                        {{ report.content.ml_score }}%
+
+                    </div>
+
+                    <p>
+                        Model-estimated fraudulent class score.
+                    </p>
+
+                    <div class="meter">
+
+                        <span style="width:{{ [report.content.ml_score | float, 100] | min }}%"></span>
+
+                    </div>
+
+                {% else %}
+
+                    <p>ML score unavailable.</p>
+
+                {% endif %}
+
+            </div>
 
 
-<!-- ==========================================
-     COMPLETE TECHNICAL ANALYSIS
-=========================================== -->
+            <!-- Communication model -->
 
-<div class="adaptive-heading">
+            <div class="adaptive-technical-card">
 
-  <div class="adaptive-eyebrow">
-    ANALYSIS TRANSPARENCY
-  </div>
+                <h3>Communication Model</h3>
 
-  <h2>Complete Analysis Details</h2>
+                <p>
+                    <strong>Algorithm:</strong>
+                    TF-IDF + Logistic Regression
+                </p>
 
-  <p>
-    Expand the sections below to understand
-    how the assessment was generated.
-  </p>
+                <p>
+                    <strong>Analysis status:</strong>
 
-</div>
+                    {{ report.communication.status
+                       or "Not available" }}
+                </p>
 
+                {% if communication_warning %}
 
-<!-- ==========================================
-     MACHINE LEARNING DETAILS
-=========================================== -->
+                    <span class="adaptive-status adaptive-danger">
+                        Fraudulent Class Predicted
+                    </span>
 
-<details class="adaptive-details">
+                {% elif report.communication.prediction == "Genuine" %}
 
-  <summary>
+                    <span class="adaptive-status adaptive-safe">
+                        Genuine Class Predicted
+                    </span>
 
-    <span class="adaptive-summary-label">
+                {% else %}
 
-      <i class="fa-solid fa-brain"></i>
+                    <span class="adaptive-status adaptive-neutral">
+                        Not Assessed
+                    </span>
 
-      Machine Learning Analysis
+                {% endif %}
 
-    </span>
+                {% if report.communication.fraud_probability is defined
+                      and report.communication.fraud_probability is not none %}
 
-    <i class="fa-solid fa-chevron-down adaptive-chevron"></i>
+                    <div class="adaptive-ml-score">
 
-  </summary>
+                        {{ report.communication.fraud_probability }}%
 
-  <div class="adaptive-details-body">
+                    </div>
 
-    <div class="adaptive-technical-grid">
+                    <p>
+                        Communication model-estimated fraud score.
+                    </p>
 
-      <!-- JOB DESCRIPTION MODEL -->
+                    <div class="meter">
 
-      <div class="adaptive-technical-card">
+                        <span style="width:{{ [report.communication.fraud_probability | float, 100] | min }}%"></span>
 
-        <h3>Job Description Model</h3>
+                    </div>
 
-        <p>
+                {% else %}
 
-          <strong>Training dataset:</strong>
-          EMSCAD
+                    <p>Communication ML score unavailable.</p>
 
-        </p>
+                {% endif %}
 
-        <p>
+            </div>
 
-          <strong>Algorithm:</strong>
-          TF-IDF + Logistic Regression
+        </div>
 
-        </p>
+        {% if report.content.ml_prediction == 0
+              and content_warning %}
 
-        {% if report.content.ml_prediction == 1 %}
+        <div class="adaptive-technical-note">
 
-          <span class="adaptive-status adaptive-danger">
+            <strong>Understanding the different results</strong>
 
-            Fraudulent Class Predicted
+            <p>
+                The job-description model predicted the
+                Genuine class. However, the hybrid content
+                assessment identified suspicious indicators.
 
-          </span>
+                Individual ML predictions can miss fraudulent
+                offers. Rule-based screening provides
+                additional detection support.
+            </p>
 
-        {% elif report.content.ml_prediction == 0 %}
-
-          <span class="adaptive-status adaptive-safe">
-
-            Genuine Class Predicted
-
-          </span>
-
-        {% else %}
-
-          <span class="adaptive-status adaptive-neutral">
-
-            Not Assessed
-
-          </span>
+        </div>
 
         {% endif %}
 
-        {% if report.content.ml_score is defined
-              and report.content.ml_score is not none %}
+        <div class="adaptive-technical-note">
 
-          <div class="adaptive-ml-score">
+            <strong>Model limitations</strong>
 
-            {{ report.content.ml_score }}%
+            <p>
+                Machine-learning predictions are estimates
+                based on training data and may produce
+                false positives or false negatives.
+            </p>
 
-          </div>
+            <p>
+                The communication model operates independently
+                and does not directly contribute to the
+                overall risk score.
+            </p>
 
-          <p>
-            Model-estimated fraudulent class score.
-          </p>
-
-          <div class="meter">
-
-            <span style="width:{{ [report.content.ml_score | float, 100] | min }}%">
-
-            </span>
-
-          </div>
-
-        {% else %}
-
-          <p>ML score unavailable.</p>
-
-        {% endif %}
-
-      </div>
-
-
-      <!-- COMMUNICATION MODEL -->
-
-      <div class="adaptive-technical-card">
-
-        <h3>Communication Model</h3>
-
-        <p>
-
-          <strong>Algorithm:</strong>
-          TF-IDF + Logistic Regression
-
-        </p>
-
-        <p>
-
-          <strong>Analysis status:</strong>
-
-          {{ report.communication.status
-             or "Not available" }}
-
-        </p>
-
-        {% if communication_warning %}
-
-          <span class="adaptive-status adaptive-danger">
-
-            Fraudulent Class Predicted
-
-          </span>
-
-        {% elif report.communication.prediction == "Genuine" %}
-
-          <span class="adaptive-status adaptive-safe">
-
-            Genuine Class Predicted
-
-          </span>
-
-        {% else %}
-
-          <span class="adaptive-status adaptive-neutral">
-
-            Not Assessed
-
-          </span>
-
-        {% endif %}
-
-        {% if report.communication.fraud_probability is defined
-              and report.communication.fraud_probability is not none %}
-
-          <div class="adaptive-ml-score">
-
-            {{ report.communication.fraud_probability }}%
-
-          </div>
-
-          <p>
-            Communication model-estimated fraud score.
-          </p>
-
-          <div class="meter">
-
-            <span style="width:{{ [report.communication.fraud_probability | float, 100] | min }}%">
-
-            </span>
-
-          </div>
-
-        {% else %}
-
-          <p>Communication ML score unavailable.</p>
-
-        {% endif %}
-
-      </div>
+        </div>
 
     </div>
-
-    {% if report.content.ml_prediction == 0
-          and content_warning %}
-
-      <div class="adaptive-technical-note">
-
-        <strong>Understanding the different results</strong>
-
-        <p>
-
-          The job-description model predicted the
-          Genuine class. However, the hybrid content
-          assessment identified suspicious indicators.
-
-          Individual ML predictions can miss fraudulent
-          offers. Rule-based screening provides
-          additional detection support.
-
-        </p>
-
-      </div>
-
-    {% endif %}
-
-    <div class="adaptive-technical-note">
-
-      <strong>Model limitations</strong>
-
-      <p>
-
-        Machine-learning predictions are estimates
-        based on training data and may produce false
-        positives or false negatives.
-
-        The communication model operates independently
-        and does not directly contribute to the overall
-        risk score.
-
-      </p>
-
-    </div>
-
-  </div>
 
 </details>
 
 
-<!-- ==========================================
-     CONTENT ANALYSIS DETAILS
-=========================================== -->
+<!-- JOB CONTENT ANALYSIS DETAILS -->
 
 <details class="adaptive-details">
-
-  <summary>
-
-    <span class="adaptive-summary-label">
-
-      <i class="fa-solid fa-file-magnifying-glass"></i>
-
-      Job Content Analysis Details
-
-    </span>
-
-    <i class="fa-solid fa-chevron-down adaptive-chevron"></i>
-
-  </summary>
-
-  <div class="adaptive-details-body">
-
-    <p>
-
-      <strong>Detection method:</strong>
-
-      {{ report.content.label or "Content screening" }}
-
-    </p>
-
-    <p>
-
-      <strong>Content risk score:</strong>
-
-      {% if content_assessed %}
-
-        {{ report.content.score }}/100
-
-      {% else %}
-
-        Not assessed
-
-      {% endif %}
-
-    </p>
-
-    <p>
-
-      <strong>Content risk level:</strong>
-
-      {{ report.content.level or "Not assessed" }}
-
-    </p>
-
-    <h3>Detected Warning Signals</h3>
-
-    {% if report.content.signals %}
-
-      <ul>
-
-        {% for signal in report.content.signals | unique %}
-
-          <li>{{ signal }}</li>
-
-        {% endfor %}
-
-      </ul>
-
-    {% else %}
-
-      <p>No rule-based warning signals were returned.</p>
-
-    {% endif %}
-
-    <h3>Detailed Findings</h3>
-
-    {% if report.content.reasons %}
-
-      <ul>
-
-        {% for reason in report.content.reasons | unique %}
-
-          <li>{{ reason }}</li>
-
-        {% endfor %}
-
-      </ul>
-
-    {% else %}
-
-      <p>No additional content findings available.</p>
-
-    {% endif %}
-
-    {% if report.content.advice %}
-
-      <h3>Content Safety Advice</h3>
-
-      <ul>
-
-        {% for item in report.content.advice | unique %}
-
-          <li>{{ item }}</li>
-
-        {% endfor %}
-
-      </ul>
-
-    {% endif %}
-
-  </div>
-
-</details>
-
-
-<!-- ==========================================
-     COMMUNICATION ANALYSIS DETAILS
-=========================================== -->
-
-<details class="adaptive-details">
-
-  <summary>
-
-    <span class="adaptive-summary-label">
-
-      <i class="fa-solid fa-comments"></i>
-
-      Communication Analysis Details
-
-    </span>
-
-    <i class="fa-solid fa-chevron-down adaptive-chevron"></i>
-
-  </summary>
-
-  <div class="adaptive-details-body">
-
-    <p>
-
-      <strong>Detection method:</strong>
-
-      TF-IDF + Logistic Regression
-
-    </p>
-
-    <p>
-
-      <strong>Analysis status:</strong>
-
-      {{ report.communication.status
-         or "Not assessed" }}
-
-    </p>
-
-    <p>
-
-      <strong>Communication prediction:</strong>
-
-      {{ report.communication.prediction
-         or "Not assessed" }}
-
-    </p>
-
-    <p>
-
-      <strong>ML fraud score:</strong>
-
-      {% if report.communication.fraud_probability is defined
-            and report.communication.fraud_probability is not none %}
-
-        {{ report.communication.fraud_probability }}%
-
-      {% else %}
-
-        Not available
-
-      {% endif %}
-
-    </p>
-
-    {% if report.communication.message %}
-
-      <h3>Analysis Details</h3>
-
-      <p>{{ report.communication.message }}</p>
-
-    {% endif %}
-
-    <div class="adaptive-technical-note">
-
-      This prediction is generated by a separate
-      communication classification model. It is
-      displayed independently and does not change
-      the overall risk score.
-
-    </div>
-
-  </div>
-
-</details>
-
-
-<!-- ==========================================
-     COMPANY AND RECRUITER DETAILS
-=========================================== -->
-
-<details class="adaptive-details">
-
-  <summary>
-
-    <span class="adaptive-summary-label">
-
-      <i class="fa-solid fa-building-shield"></i>
-
-      Company & Recruiter Verification Details
-
-    </span>
-
-    <i class="fa-solid fa-chevron-down adaptive-chevron"></i>
-
-  </summary>
-
-  <div class="adaptive-details-body">
-
-    <h3>Company Information</h3>
-
-    <p>
-
-      <strong>Company:</strong>
-      {{ report.company }}
-
-    </p>
-
-    <p>
-
-      <strong>Verification status:</strong>
-
-      {{ report.company_check.status
-         or "Not assessed" }}
-
-    </p>
-
-    {% if report.company_check.message %}
-
-      <p>{{ report.company_check.message }}</p>
-
-    {% endif %}
-
-    <div class="divider"></div>
-
-    <h3>Recruiter Email Information</h3>
-
-    <p>
-
-      <strong>Email address:</strong>
-
-      {{ report.sender }}
-
-    </p>
-
-    <p>
-
-      <strong>Detected domain:</strong>
-
-      {{ report.sender_check.domain
-         or "Not available" }}
-
-    </p>
-
-    <p>
-
-      <strong>Sender risk score:</strong>
-
-      {% if sender_assessed %}
-
-        {{ report.sender_check.score }}/100
-
-      {% else %}
-
-        Not assessed
-
-      {% endif %}
-
-    </p>
-
-    <p>
-
-      <strong>Sender assessment:</strong>
-
-      {{ report.sender_check.level
-         or "Not assessed" }}
-
-    </p>
-
-    {% if report.company_check.warning_type %}
-
-      <p>
-
-        <strong>Email classification:</strong>
-
-        {{ report.company_check.warning_type }}
-
-      </p>
-
-    {% endif %}
-
-    {% if report.company_check.risk_level %}
-
-      <p>
-
-        <strong>Company domain risk level:</strong>
-
-        {{ report.company_check.risk_level }}
-
-      </p>
-
-    {% endif %}
-
-    <p>
-
-      <strong>Company comparison domain:</strong>
-
-      {{ report.company_check.official_domain
-         or "Not available" }}
-
-    </p>
-
-    <p>
-
-      <strong>Domain comparison:</strong>
-
-      {% if not sender_assessed %}
-
-        Not assessed
-
-      {% elif report.company_check.match == true %}
-
-        Domain match
-
-      {% elif report.company_check.match == false
-            and report.company_check.official_domain %}
-
-        Domain mismatch
-
-      {% else %}
-
-        Not verified
-
-      {% endif %}
-
-    </p>
-
-    {% set all_email_reasons =
-      (report.sender_check.reasons or [])
-      + (report.company_check.reasons or [])
-    %}
-
-    {% if all_email_reasons %}
-
-      <h3>Verification Findings</h3>
-
-      <ul>
-
-        {% for reason in all_email_reasons | unique %}
-
-          <li>{{ reason }}</li>
-
-        {% endfor %}
-
-      </ul>
-
-    {% endif %}
-
-    {% set all_email_advice =
-      (report.sender_check.advice or [])
-      + (report.company_check.advice or [])
-    %}
-
-    {% if all_email_advice %}
-
-      <h3>Recruiter Safety Advice</h3>
-
-      <ul>
-
-        {% for item in all_email_advice | unique %}
-
-          <li>{{ item }}</li>
-
-        {% endfor %}
-
-      </ul>
-
-    {% endif %}
-
-
-    <!-- WIKIDATA LOOKUP -->
-
-    {% if report.company_check.lookup %}
-
-      <div class="divider"></div>
-
-      <h3>Independent Company Website Lookup</h3>
-
-      <p>
-
-        <strong>Lookup status:</strong>
-
-        {{ report.company_check.lookup.status
-           or "Not available" }}
-
-      </p>
-
-      {% if report.company_check.lookup.official_website %}
-
-        <p>
-
-          <strong>Website found:</strong>
-
-          <a href="{{ report.company_check.lookup.official_website }}"
-             target="_blank"
-             rel="noopener noreferrer"
-             class="adaptive-link">
-
-            {{ report.company_check.lookup.official_website }}
-
-          </a>
-
-        </p>
-
-        <p>
-
-          <strong>Wikidata ID:</strong>
-
-          {{ report.company_check.lookup.entity_id
-             or "Not available" }}
-
-        </p>
-
-      {% endif %}
-
-      {% if report.company_check.lookup.message %}
-
-        <p>{{ report.company_check.lookup.message }}</p>
-
-      {% endif %}
-
-    {% endif %}
-
-    <div class="adaptive-technical-note">
-
-      Domain comparison and company website lookup
-      provide supporting verification information.
-
-      A matching domain alone cannot establish that
-      an email or job offer is authentic.
-
-    </div>
-
-  </div>
-
-</details>
-
-
-<!-- ==========================================
-     SUBMITTED INFORMATION
-=========================================== -->
-
-<details class="adaptive-details">
-
-  <summary>
-
-    <span class="adaptive-summary-label">
-
-      <i class="fa-solid fa-file-arrow-up"></i>
-
-      Submitted Offer Information
-
-    </span>
-
-    <i class="fa-solid fa-chevron-down adaptive-chevron"></i>
-
-  </summary>
-
-  <div class="adaptive-details-body">
-
-    <p>
-
-      <strong>Company:</strong>
-
-      {{ report.company }}
-
-    </p>
-
-    <p>
-
-      <strong>Recruiter email:</strong>
-
-      {{ report.sender }}
-
-    </p>
-
-    <p>
-
-      <strong>Uploaded filename:</strong>
-
-      {{ report.file or "No file uploaded" }}
-
-    </p>
-
-    <h3>Submitted Text Preview</h3>
-
-    {% if report.text_preview %}
-
-      <div class="adaptive-text-preview">{{ report.text_preview }}</div>
-
-      <p class="adaptive-risk-note">
-
-        Only a preview of the submitted or extracted
-        text is displayed.
-
-      </p>
-
-    {% else %}
-
-      <p>No text preview is available.</p>
-
-    {% endif %}
-
-  </div>
-
-</details>
-
-
-<!-- ==========================================
-     CAREER OPPORTUNITIES
-=========================================== -->
-
-{% if recommendations and recommendations.jobs %}
-
-  <div class="adaptive-heading no-print">
-
-    <div class="adaptive-eyebrow">
-      CAREER SUPPORT
-    </div>
-
-    <h2>Explore Career Opportunities</h2>
-
-    <p>
-
-      Search for relevant opportunities through
-      independently verified recruitment channels.
-
-    </p>
-
-  </div>
-
-  <details class="adaptive-details no-print">
 
     <summary>
 
-      <span class="adaptive-summary-label">
+        <span class="adaptive-summary-label">
 
-        <i class="fa-solid fa-briefcase"></i>
+            <i class="fa-solid fa-file-lines"></i>
 
-        View Career Search Recommendations
+            Job Content Analysis Details
 
-      </span>
+        </span>
 
-      <i class="fa-solid fa-chevron-down adaptive-chevron"></i>
+        <i class="fa-solid fa-chevron-down adaptive-chevron"></i>
 
     </summary>
 
     <div class="adaptive-details-body">
 
-      <p>
+        <p>
+            <strong>Detection method:</strong>
 
-        Explore opportunities related to the detected
-        company. These are career search links, not
-        independently verified job vacancies.
+            {{ report.content.label or "Content screening" }}
+        </p>
 
-      </p>
+        <p>
+            <strong>Content risk score:</strong>
 
-      {% for job in recommendations.jobs %}
+            {% if content_assessed %}
 
-        <div class="adaptive-career-card">
+                {{ report.content.score }}/100
 
-          <h3>{{ job.title }}</h3>
+            {% else %}
 
-          <p>
+                Not assessed
 
-            <strong>Company:</strong>
-            {{ job.company }}
+            {% endif %}
+        </p>
 
-          </p>
+        <p>
+            <strong>Content risk level:</strong>
 
-          <p>
+            {{ report.content.level or "Not assessed" }}
+        </p>
 
-            <strong>Source:</strong>
-            {{ job.source }}
+        <h3>Detected Warning Signals</h3>
 
-          </p>
+        {% if report.content.signals %}
 
-          <a href="{{ job.apply_url }}"
-             target="_blank"
-             rel="noopener noreferrer"
-             class="button">
+        <ul>
 
-            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            {% for signal in report.content.signals | unique %}
 
-            Search Opportunities
+                <li>{{ signal }}</li>
 
-          </a>
+            {% endfor %}
 
-        </div>
+        </ul>
 
-      {% endfor %}
+        {% else %}
+
+            <p>No rule-based warning signals were returned.</p>
+
+        {% endif %}
+
+        <h3>Detailed Findings</h3>
+
+        {% if report.content.reasons %}
+
+        <ul>
+
+            {% for reason in report.content.reasons | unique %}
+
+                <li>{{ reason }}</li>
+
+            {% endfor %}
+
+        </ul>
+
+        {% else %}
+
+            <p>No additional content findings available.</p>
+
+        {% endif %}
+
+        {% if report.content.advice %}
+
+        <h3>Content Safety Advice</h3>
+
+        <ul>
+
+            {% for item in report.content.advice | unique %}
+
+                <li>{{ item }}</li>
+
+            {% endfor %}
+
+        </ul>
+
+        {% endif %}
 
     </div>
 
-  </details>
+</details>
+
+
+<!-- COMMUNICATION ANALYSIS DETAILS -->
+
+<details class="adaptive-details">
+
+    <summary>
+
+        <span class="adaptive-summary-label">
+
+            <i class="fa-solid fa-comments"></i>
+
+            Communication Analysis Details
+
+        </span>
+
+        <i class="fa-solid fa-chevron-down adaptive-chevron"></i>
+
+    </summary>
+
+    <div class="adaptive-details-body">
+
+        <p>
+            <strong>Detection method:</strong>
+            TF-IDF + Logistic Regression
+        </p>
+
+        <p>
+            <strong>Analysis status:</strong>
+
+            {{ report.communication.status
+               or "Not assessed" }}
+        </p>
+
+        <p>
+            <strong>Communication prediction:</strong>
+
+            {{ report.communication.prediction
+               or "Not assessed" }}
+        </p>
+
+        <p>
+            <strong>ML fraud score:</strong>
+
+            {% if report.communication.fraud_probability is defined
+                  and report.communication.fraud_probability is not none %}
+
+                {{ report.communication.fraud_probability }}%
+
+            {% else %}
+
+                Not available
+
+            {% endif %}
+        </p>
+
+        {% if report.communication.message %}
+
+            <h3>Analysis Details</h3>
+
+            <p>{{ report.communication.message }}</p>
+
+        {% endif %}
+
+        <div class="adaptive-technical-note">
+
+            This prediction is generated by a separate
+            communication classification model. It is
+            displayed independently and does not change
+            the overall risk score.
+
+        </div>
+
+    </div>
+
+</details>
+
+
+<!-- COMPANY AND RECRUITER DETAILS -->
+
+<details class="adaptive-details">
+
+    <summary>
+
+        <span class="adaptive-summary-label">
+
+            <i class="fa-solid fa-building-shield"></i>
+
+            Company & Recruiter Verification Details
+
+        </span>
+
+        <i class="fa-solid fa-chevron-down adaptive-chevron"></i>
+
+    </summary>
+
+    <div class="adaptive-details-body">
+
+        <h3>Company Information</h3>
+
+        <p>
+            <strong>Company:</strong>
+            {{ report.company }}
+        </p>
+
+        <p>
+            <strong>Verification status:</strong>
+
+            {{ report.company_check.status
+               or "Not assessed" }}
+        </p>
+
+        {% if report.company_check.message %}
+
+            <p>{{ report.company_check.message }}</p>
+
+        {% endif %}
+
+        <div class="divider"></div>
+
+        <h3>Recruiter Email Information</h3>
+
+        <p>
+            <strong>Email address:</strong>
+            {{ report.sender }}
+        </p>
+
+        <p>
+            <strong>Detected domain:</strong>
+
+            {{ report.sender_check.domain
+               or "Not available" }}
+        </p>
+
+        <p>
+            <strong>Sender risk score:</strong>
+
+            {% if sender_assessed %}
+
+                {{ report.sender_check.score }}/100
+
+            {% else %}
+
+                Not assessed
+
+            {% endif %}
+        </p>
+
+        <p>
+            <strong>Sender assessment:</strong>
+
+            {{ report.sender_check.level
+               or "Not assessed" }}
+        </p>
+
+        {% if report.company_check.warning_type %}
+
+        <p>
+            <strong>Email classification:</strong>
+
+            {{ report.company_check.warning_type }}
+        </p>
+
+        {% endif %}
+
+        {% if report.company_check.risk_level %}
+
+        <p>
+            <strong>Company domain risk level:</strong>
+
+            {{ report.company_check.risk_level }}
+        </p>
+
+        {% endif %}
+
+        <p>
+            <strong>Company comparison domain:</strong>
+
+            {{ report.company_check.official_domain
+               or "Not available" }}
+        </p>
+
+        <p>
+            <strong>Domain comparison:</strong>
+
+            {% if not sender_assessed %}
+
+                Not assessed
+
+            {% elif report.company_check.match == true %}
+
+                Domain match
+
+            {% elif report.company_check.match == false
+                    and report.company_check.official_domain %}
+
+                Domain mismatch
+
+            {% else %}
+
+                Not verified
+
+            {% endif %}
+        </p>
+
+        {% set all_email_reasons =
+            (report.sender_check.reasons or [])
+            + (report.company_check.reasons or [])
+        %}
+
+        {% if all_email_reasons %}
+
+        <h3>Verification Findings</h3>
+
+        <ul>
+
+            {% for reason in all_email_reasons | unique %}
+
+                <li>{{ reason }}</li>
+
+            {% endfor %}
+
+        </ul>
+
+        {% endif %}
+
+        {% set all_email_advice =
+            (report.sender_check.advice or [])
+            + (report.company_check.advice or [])
+        %}
+
+        {% if all_email_advice %}
+
+        <h3>Recruiter Safety Advice</h3>
+
+        <ul>
+
+            {% for item in all_email_advice | unique %}
+
+                <li>{{ item }}</li>
+
+            {% endfor %}
+
+        </ul>
+
+        {% endif %}
+
+
+        <!-- Wikidata lookup -->
+
+        {% if report.company_check.lookup %}
+
+        <div class="divider"></div>
+
+        <h3>Independent Company Website Lookup</h3>
+
+        <p>
+            <strong>Lookup status:</strong>
+
+            {{ report.company_check.lookup.status
+               or "Not available" }}
+        </p>
+
+        {% if report.company_check.lookup.official_website %}
+
+        <p>
+
+            <strong>Website found:</strong>
+
+            <a href="{{ report.company_check.lookup.official_website }}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="adaptive-link">
+
+                {{ report.company_check.lookup.official_website }}
+
+            </a>
+
+        </p>
+
+        <p>
+            <strong>Wikidata ID:</strong>
+
+            {{ report.company_check.lookup.entity_id
+               or "Not available" }}
+        </p>
+
+        {% endif %}
+
+        {% if report.company_check.lookup.message %}
+
+            <p>{{ report.company_check.lookup.message }}</p>
+
+        {% endif %}
+
+        {% endif %}
+
+        <div class="adaptive-technical-note">
+
+            Domain comparison and company website lookup
+            provide supporting verification information.
+            A matching domain alone cannot establish
+            that an email or job offer is authentic.
+
+        </div>
+
+    </div>
+
+</details>
+
+
+<!-- SUBMITTED OFFER INFORMATION -->
+
+<details class="adaptive-details">
+
+    <summary>
+
+        <span class="adaptive-summary-label">
+
+            <i class="fa-solid fa-file-arrow-up"></i>
+
+            Submitted Offer Information
+
+        </span>
+
+        <i class="fa-solid fa-chevron-down adaptive-chevron"></i>
+
+    </summary>
+
+    <div class="adaptive-details-body">
+
+        <p>
+            <strong>Company:</strong>
+            {{ report.company }}
+        </p>
+
+        <p>
+            <strong>Recruiter email:</strong>
+            {{ report.sender }}
+        </p>
+
+        <p>
+            <strong>Uploaded filename:</strong>
+            {{ report.file or "No file uploaded" }}
+        </p>
+
+        {% if headers %}
+
+        <p>
+            <strong>Email header analysis:</strong>
+            Available
+        </p>
+
+        {% endif %}
+
+        <h3>Submitted Text Preview</h3>
+
+        {% if report.text_preview %}
+
+            <div class="adaptive-text-preview">{{ report.text_preview }}</div>
+
+            <p class="adaptive-risk-note">
+                Only a preview of the submitted or
+                extracted text is displayed.
+            </p>
+
+        {% else %}
+
+            <p>No text preview is available.</p>
+
+        {% endif %}
+
+    </div>
+
+</details>
+
+
+<!-- CAREER OPPORTUNITIES -->
+
+{% if recommendations and recommendations.jobs %}
+
+<div class="adaptive-heading no-print">
+
+    <div class="adaptive-eyebrow">
+        CAREER SUPPORT
+    </div>
+
+    <h2>Explore Career Opportunities</h2>
+
+    <p>
+        Search for relevant opportunities and independently
+        verify recruitment channels.
+    </p>
+
+</div>
+
+<details class="adaptive-details no-print">
+
+    <summary>
+
+        <span class="adaptive-summary-label">
+
+            <i class="fa-solid fa-briefcase"></i>
+
+            View Career Search Recommendations
+
+        </span>
+
+        <i class="fa-solid fa-chevron-down adaptive-chevron"></i>
+
+    </summary>
+
+    <div class="adaptive-details-body">
+
+        <p>
+            Explore opportunities related to the detected
+            company. These are career search links,
+            not independently verified job vacancies.
+        </p>
+
+        {% for job in recommendations.jobs %}
+
+        <div class="adaptive-career-card">
+
+            <h3>{{ job.title }}</h3>
+
+            <p>
+                <strong>Company:</strong>
+                {{ job.company }}
+            </p>
+
+            <p>
+                <strong>Source:</strong>
+                {{ job.source }}
+            </p>
+
+            <a href="{{ job.apply_url }}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="button">
+
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+
+                Search Opportunities
+
+            </a>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</details>
 
 {% endif %}
 
 
-<!-- ==========================================
-     SAFETY DISCLAIMER
-=========================================== -->
+<!-- SAFETY DISCLAIMER -->
 
 <div class="adaptive-disclaimer">
 
-  <strong>
+    <strong>
 
-    <i class="fa-solid fa-circle-info"></i>
+        <i class="fa-solid fa-circle-info"></i>
 
-    Important Safety Reminder
+        Important Safety Reminder
 
-  </strong>
+    </strong>
 
-  <p>
+    <p>
+        JobShield AI provides AI-assisted fraud screening
+        and supporting verification information.
 
-    JobShield AI provides AI-assisted fraud screening
-    and supporting verification information.
+        Its results are not a definitive fraud verdict
+        or a guarantee of offer authenticity.
 
-    Its results are not a definitive fraud verdict
-    or a guarantee of offer authenticity.
+        Always verify job offers through independent
+        official sources before making decisions.
+    </p>
 
-    Always verify job offers through independent
-    official sources before making decisions.
+    {% if headers %}
 
-  </p>
+    <p>
+        Email authentication values are extracted
+        from the supplied file and are not independently
+        authenticated.
+    </p>
+
+    {% endif %}
 
 </div>
 
 
-<!-- ==========================================
-     BOTTOM NAVIGATION
-=========================================== -->
+<!-- BOTTOM NAVIGATION -->
 
 <div class="form-bottom no-print"
      style="margin-top:25px">
 
-  <a href="{{ url_for('index') }}"
-     class="button">
+    <a href="{{ url_for('index') }}"
+       class="button">
 
-    <i class="fa-solid fa-arrow-left"></i>
+        <i class="fa-solid fa-arrow-left"></i>
 
-    Analyze Another Offer
+        Analyze Another Offer
 
-  </a>
+    </a>
 
-  <a href="{{ url_for('history') }}"
-     class="button secondary">
+    <a href="{{ url_for('history') }}"
+       class="button secondary">
 
-    <i class="fa-solid fa-clock-rotate-left"></i>
+        <i class="fa-solid fa-clock-rotate-left"></i>
 
-    View History
+        View History
 
-  </a>
+    </a>
+
+</div>
 
 </div>
 
-</div>
+
+<script>
+
+/* Expand technical sections when printing */
+
+let previouslyClosedSections = [];
+
+window.addEventListener("beforeprint", function () {
+
+    previouslyClosedSections = [];
+
+    document.querySelectorAll(
+        ".adaptive-report details:not(.no-print)"
+    ).forEach(function (section) {
+
+        if (!section.open) {
+
+            previouslyClosedSections.push(section);
+
+            section.open = true;
+
+        }
+
+    });
+
+});
+
+window.addEventListener("afterprint", function () {
+
+    previouslyClosedSections.forEach(function (section) {
+
+        section.open = false;
+
+    });
+
+    previouslyClosedSections = [];
+
+});
+
+</script>
 
 {% endblock %}

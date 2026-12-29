@@ -1280,3 +1280,158 @@ def evaluate_demo_rules():
             "validated benchmark and do not measure real-world performance."
         ),
     }
+def analyze_email_headers(message):
+    """Inspect headers from an uploaded EML message."""
+
+    import re
+    from email.utils import parseaddr
+
+    from_email = parseaddr(
+        str(message.get("From", ""))
+    )[1]
+
+    reply_to = parseaddr(
+        str(message.get("Reply-To", ""))
+    )[1]
+
+    return_path = parseaddr(
+        str(message.get("Return-Path", ""))
+    )[1]
+
+    def get_domain(address):
+        if "@" in address:
+            return address.rsplit("@", 1)[1].lower()
+        return ""
+
+    from_domain = get_domain(from_email)
+    reply_domain = get_domain(reply_to)
+
+    authentication_headers = message.get_all(
+        "Authentication-Results", []
+    )
+
+    auth_results = {}
+
+    for method in ["spf", "dkim", "dmarc"]:
+
+        values = []
+
+        for header in authentication_headers:
+            matches = re.findall(
+                rf"\b{method}\s*=\s*([a-zA-Z0-9_-]+)",
+                str(header),
+                flags=re.IGNORECASE,
+            )
+
+            values.extend(
+                value.lower() for value in matches
+            )
+
+        values = list(dict.fromkeys(values))
+
+        auth_results[method] = (
+            ", ".join(values)
+            if values
+            else "Not available"
+        )
+
+    warnings = []
+    advice = []
+
+    # Check missing sender information
+
+    if not from_email:
+        warnings.append(
+            "No usable From email address was found."
+        )
+
+    # Check different Reply-To domain
+
+    if (
+        from_domain
+        and reply_domain
+        and from_domain != reply_domain
+    ):
+        warnings.append(
+            "The Reply-To domain differs from "
+            "the displayed sender domain."
+        )
+
+        advice.append(
+            "Verify the reply address independently "
+            "before responding."
+        )
+
+    # Check reported authentication failures
+
+    for method, result in auth_results.items():
+
+        reported_values = result.split(", ")
+
+        if any(
+            value in ["fail", "softfail", "permerror"]
+            for value in reported_values
+        ):
+            warnings.append(
+                f"{method.upper()} reports a failure "
+                "or authentication error in the supplied headers."
+            )
+
+    # Check missing authentication results
+
+    if all(
+        result == "Not available"
+        for result in auth_results.values()
+    ):
+        advice.append(
+            "Authentication results are unavailable. "
+            "Obtain the original email from your mail provider."
+        )
+
+    # General safety advice
+
+    advice.extend([
+        "Confirm authentication results using your "
+        "original email provider.",
+
+        "Verify the recruiter through the company's "
+        "official contact channels.",
+    ])
+
+    if warnings:
+        status = "Needs review"
+    else:
+        status = "No header warning detected"
+
+    return {
+        "status": status,
+        "from_email": from_email or "Not available",
+        "reply_to": reply_to or "Not available",
+        "return_path": return_path or "Not available",
+        "from_domain": from_domain or "Not available",
+
+        "message_id": str(
+            message.get("Message-ID", "Not available")
+        ),
+
+        "spf": auth_results["spf"],
+        "dkim": auth_results["dkim"],
+        "dmarc": auth_results["dmarc"],
+
+        "received_count": len(
+            message.get_all("Received", [])
+        ),
+
+        "warnings": warnings,
+        "advice": advice,
+
+        "verification": "Not independently verified",
+
+        "note": (
+            "Authentication results are extracted from "
+            "the supplied email headers. These headers "
+            "may be incomplete or manipulated. Reported "
+            "authentication passes do not establish "
+            "recruiter authenticity."
+        ),
+    }
