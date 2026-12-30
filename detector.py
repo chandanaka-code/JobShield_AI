@@ -145,7 +145,11 @@ def load_communication_model():
 
 
 def _predict_job_fraud(text):
-    """Return the model prediction and fraud-class score, if available."""
+    """
+    Return the model prediction, fraud-class score
+    and ML feature contributions.
+    """
+
     model = _load_job_model()
 
     if model is None or not text.strip():
@@ -174,18 +178,21 @@ def _predict_job_fraud(text):
                 probability = (
                     float(probabilities[classes.index(1)]) * 100
                 )
+
             elif len(probabilities) > 1:
                 probability = float(probabilities[-1]) * 100
+
+        # Generate ML feature explanations.
+        explanation = explain_ml_prediction(model, text)
 
         return {
             "prediction": prediction,
             "score": probability,
+            "explanation": explanation,
         }
 
     except Exception:
         return None
-
-
 # --------------------------------------------------
 # EMAIL ANALYSIS
 # --------------------------------------------------
@@ -324,6 +331,7 @@ def analyze_sender_email(
 
 def analyze_offer(text):
     """Analyze job-offer text using ML and rule-based fraud detection."""
+
     text = (text or "").strip()
     lower = text.lower()
 
@@ -332,51 +340,62 @@ def analyze_offer(text):
     signals = []
     advice = []
 
+    empty_explanation = {
+        "available": False,
+        "fraud_features": [],
+        "genuine_features": [],
+    }
+
     if not text:
         return {
             "score": 0,
-            "level": "Not a"
-            "ssessed",
+            "level": "Not assessed",
             "label": "No message text supplied",
             "reasons": [],
             "signals": [],
             "advice": ["Add offer text for content analysis."],
             "ml_prediction": None,
             "ml_score": None,
+            "explanation": empty_explanation,
         }
+
     # Detect statements that explicitly say no fee is required
-    
     fee_negation = re.search(
-    r"\b(?:there\s+(?:is|are)\s+)?"
-    r"(?:no|without|zero)\s+"
-    r"(?:(?:registration|application|processing|"
-    r"security|training)\s+)?"
-    r"fees?\b"
-    r"(?:\s*,?\s*(?:(?:and|or)\s+)?"
-    r"(?:any\s+)?"
-    r"(?:(?:registration|application|processing|"
-    r"security|training)\s+)?"
-    r"(?:fees?|payment|charges?))*"
-    r"\s+(?:is\s+|are\s+)?"
-    r"(?:required|needed|charged)\b",
-    lower
-)
-
-
+        r"\b(?:there\s+(?:is|are)\s+)?"
+        r"(?:no|without|zero)\s+"
+        r"(?:(?:registration|application|processing|"
+        r"security|training)\s+)?"
+        r"fees?\b"
+        r"(?:\s*,?\s*(?:(?:and|or)\s+)?"
+        r"(?:any\s+)?"
+        r"(?:(?:registration|application|processing|"
+        r"security|training)\s+)?"
+        r"(?:fees?|payment|charges?))*"
+        r"\s+(?:is\s+|are\s+)?"
+        r"(?:required|needed|charged)\b",
+        lower
+    )
 
     # 1. Existing suspicious phrase detection
     for phrase, weight in URGENT_PHRASES:
+
         if phrase in lower:
+
             if phrase in (
-            "registration fee",
-            "application fee",
-            "processing fee",
-            "security fee",
-            "training fee"
-        ) and fee_negation:
-             continue
+                "registration fee",
+                "application fee",
+                "processing fee",
+                "security fee",
+                "training fee"
+            ) and fee_negation:
+                continue
+
             heuristic_score += weight
-            reasons.append(f"Contains the phrase '{phrase}'.")
+
+            reasons.append(
+                f"Contains the phrase '{phrase}'."
+            )
+
             signals.append(phrase)
 
     # 2. Multiple links
@@ -384,9 +403,11 @@ def analyze_offer(text):
 
     if len(urls) >= 3:
         heuristic_score += 8
+
         reasons.append(
             "Contains several links; inspect each destination carefully."
         )
+
         signals.append("multiple links")
 
     # 3. Payment requests in employment context
@@ -403,18 +424,24 @@ def analyze_offer(text):
     )
 
     if payment and employment and not fee_negation:
+
         heuristic_score += 25
+
         reasons.append(
             "Requests payment in connection with a job or internship."
         )
+
         signals.append("employment-related payment request")
 
     # 4. Sensitive information requests
     if re.search(r"\b(?:otp|one time password)\b", lower):
+
         heuristic_score += 35
+
         reasons.append(
             "Requests an OTP. Never share OTPs with recruiters or employers."
         )
+
         signals.append("OTP request")
 
     if re.search(
@@ -422,10 +449,13 @@ def analyze_offer(text):
         r"account number|debit card|credit card|password)\b",
         lower
     ):
+
         heuristic_score += 20
+
         reasons.append(
             "Requests sensitive personal or financial information."
         )
+
         signals.append("sensitive information request")
 
     # 5. Guaranteed placement claims
@@ -434,10 +464,13 @@ def analyze_offer(text):
         r"100% placement|sure shot placement)\b",
         lower
     ):
+
         heuristic_score += 15
+
         reasons.append(
             "Makes an unusually strong guaranteed-placement claim."
         )
+
         signals.append("guaranteed placement")
 
     # 6. Selection without an interview
@@ -446,10 +479,13 @@ def analyze_offer(text):
         r"no interview(?:\s+is)?\s+required|without interview)\b",
         lower
     ):
+
         heuristic_score += 15
+
         reasons.append(
             "Claims selection without a normal interview process."
         )
+
         signals.append("selection without interview")
 
     heuristic_score = min(100, heuristic_score)
@@ -457,7 +493,15 @@ def analyze_offer(text):
     # 7. ML prediction
     ml = _predict_job_fraud(text)
 
+    # Extract actual ML feature contributions
+    explanation = (
+        ml.get("explanation", empty_explanation)
+        if ml is not None
+        else empty_explanation
+    )
+
     if ml is not None and ml["score"] is not None:
+
         blended_score = round(
             (heuristic_score + ml["score"]) / 2
         )
@@ -481,6 +525,7 @@ def analyze_offer(text):
         label = "Machine-learning + rule-based screening"
 
     elif ml is not None:
+
         score = max(
             heuristic_score,
             100 if ml["prediction"] == 1 else 0
@@ -495,6 +540,7 @@ def analyze_offer(text):
         label = "Machine-learning + rule-based screening"
 
     else:
+
         score = heuristic_score
         label = "Rule-based warning-signal screening"
 
@@ -503,12 +549,15 @@ def analyze_offer(text):
     # 8. Risk classification
     if score >= 60:
         level = "High risk"
+
     elif score >= 30:
         level = "Needs review"
+
     else:
         level = "Lower apparent risk"
 
     if not reasons:
+
         reasons.append(
             "No configured high-risk phrases were detected. "
             "This does not establish that the offer is legitimate."
@@ -518,18 +567,23 @@ def analyze_offer(text):
     advice = [
         "Verify the vacancy on the company's official careers page, "
         "reached independently.",
+
         "Never pay an application, interview, equipment, training, "
         "or refundable security fee without independent verification.",
+
         "Never share OTPs, passwords or banking credentials with recruiters.",
+
         "Treat this score as a screening aid, not a probability or final verdict."
     ]
 
     if ml is None:
+
         advice.append(
             "The trained model was not loaded; this result uses "
             "rule-based checks only."
         )
 
+    # 10. Return complete analysis with ML explanation
     return {
         "score": score,
         "level": level,
@@ -537,17 +591,21 @@ def analyze_offer(text):
         "reasons": reasons,
         "signals": signals,
         "advice": advice,
+
         "ml_prediction": (
-            ml["prediction"] if ml is not None else None
+            ml["prediction"]
+            if ml is not None
+            else None
         ),
+
         "ml_score": (
             round(ml["score"], 1)
             if ml is not None and ml["score"] is not None
             else None
         ),
+
+        "explanation": explanation,
     }
-
-
 
 
 # --------------------------------------------------
@@ -1172,21 +1230,244 @@ def extract_text_from_file(path):
         "Unsupported file type. Upload a TXT, PDF, DOCX, PNG, "
         "JPG, JPEG, BMP, TIF, or TIFF file."
     )
+def explain_ml_prediction(model, text, top_n=5):
+    """
+    Explain predictions from a TF-IDF and
+    Logistic Regression pipeline.
+    """
 
+    explanation = {
+        "fraud_features": [],
+        "genuine_features": [],
+        "available": False
+    }
+
+    try:
+        vectorizer = model.steps[0][1]
+        classifier = model.steps[-1][1]
+
+        features = vectorizer.get_feature_names_out()
+        transformed = model[:-1].transform([text])
+
+        if len(classifier.classes_) != 2:
+            return explanation
+
+        coefficients = classifier.coef_[0]
+
+        # Ensure positive contributions represent fraud.
+        if classifier.classes_[1] != 1:
+            if classifier.classes_[0] == 1:
+                coefficients = -coefficients
+            else:
+                return explanation
+
+        row = transformed.tocsr()
+
+        contributions = []
+
+        for index, value in zip(row.indices, row.data):
+
+            contribution = float(
+                value * coefficients[index]
+            )
+
+            contributions.append({
+                "feature": str(features[index]),
+                "contribution": round(contribution, 6)
+            })
+
+        fraud_features = [
+            item for item in contributions
+            if item["contribution"] > 0
+        ]
+
+        genuine_features = [
+            item for item in contributions
+            if item["contribution"] < 0
+        ]
+
+        fraud_features.sort(
+            key=lambda item: item["contribution"],
+            reverse=True
+        )
+
+        genuine_features.sort(
+            key=lambda item: item["contribution"]
+        )
+
+        explanation["fraud_features"] = (
+            fraud_features[:top_n]
+        )
+
+        explanation["genuine_features"] = (
+            genuine_features[:top_n]
+        )
+
+        explanation["available"] = True
+
+    except Exception:
+        explanation["available"] = False
+
+    return explanation
+def detect_communication_patterns(message):
+
+    import re
+
+    patterns = {
+        "Urgency-based language": {
+            "phrases": [
+                "respond immediately",
+                "act now",
+                "reply immediately",
+                "act quickly",
+                "respond now",
+                "urgent response"
+            ],
+            "reason": (
+                "Pressures candidates to respond "
+                "without proper verification."
+            )
+        },
+
+        "Pressure tactics": {
+            "phrases": [
+                "limited opportunity",
+                "limited slots",
+                "last chance",
+                "limited time",
+                "offer expires",
+                "confirm immediately"
+            ],
+            "reason": (
+                "Creates artificial pressure to "
+                "accept the recruitment offer."
+            )
+        },
+
+        "Unrealistic employment promises": {
+            "phrases": [
+                "guaranteed placement",
+                "guaranteed job",
+                "guaranteed employment",
+                "100% placement"
+            ],
+            "reason": (
+                "Promises employment without "
+                "a reliable selection process."
+            )
+        },
+
+        "Suspicious selection process": {
+            "phrases": [
+                "without any interview",
+                "without interview",
+                "no interview required",
+                "no interview",
+                "direct selection"
+            ],
+            "reason": (
+                "May indicate an unusual or "
+                "unverified recruitment process."
+            )
+        },
+
+        "Suspicious payment request": {
+            "phrases": [
+                "pay immediately",
+                "pay now",
+                "pay a registration fee",
+                "pay the registration fee",
+                "pay a security deposit",
+                "transfer the money"
+            ],
+            "reason": (
+                "Requests payment during "
+                "the recruitment process."
+            )
+        },
+
+        "Sensitive information request": {
+            "phrases": [
+                "send your otp",
+                "share your otp",
+                "provide your otp",
+                "send your bank details",
+                "share your bank details",
+                "provide your password"
+            ],
+            "reason": (
+                "Requests sensitive personal "
+                "or financial information."
+            )
+        }
+    }
+
+    findings = []
+
+    for category, details in patterns.items():
+
+        detected = []
+
+        for phrase in details["phrases"]:
+
+            matches = re.finditer(
+                r"\b" + re.escape(phrase) + r"\b",
+                message,
+                flags=re.IGNORECASE
+            )
+
+            for match in matches:
+
+                prefix = message[
+                    max(0, match.start() - 50):
+                    match.start()
+                ].lower()
+
+                # Basic negation handling.
+                if re.search(
+                    r"\b(?:never|do not|don't|"
+                    r"should not|must not)\s*$",
+                    prefix
+                ):
+                    continue
+
+                actual_phrase = match.group(0)
+
+                if actual_phrase not in detected:
+                    detected.append(actual_phrase)
+
+        if detected:
+            findings.append({
+                "category": category,
+                "phrases": detected,
+                "reason": details["reason"]
+            })
+
+    return findings
 def analyze_communication(message):
     """
-    Analyze recruiter messages using the separate
-    communication fraud detection model.
+    Analyze recruiter communication using ML
+    and explainable communication screening.
     """
 
     model = load_communication_model()
+
+    empty_explanation = {
+        "fraud_features": [],
+        "genuine_features": [],
+        "available": False
+    }
 
     if model is None:
         return {
             "status": "Model unavailable",
             "prediction": "Not assessed",
             "fraud_probability": None,
-            "message": "Communication model could not be loaded."
+            "message": (
+                "Communication model could not be loaded."
+            ),
+            "findings": [],
+            "explanation": empty_explanation
         }
 
     if not message or not message.strip():
@@ -1194,26 +1475,45 @@ def analyze_communication(message):
             "status": "No message provided",
             "prediction": "Not assessed",
             "fraud_probability": None,
-            "message": "Enter a recruiter message for analysis."
+            "message": (
+                "Enter a recruiter message for analysis."
+            ),
+            "findings": [],
+            "explanation": empty_explanation
         }
 
     prediction = int(model.predict([message])[0])
 
     probabilities = model.predict_proba([message])[0]
-    fraud_probability = float(probabilities[1]) * 100
+
+    fraud_index = list(model.classes_).index(1)
+
+    fraud_probability = (
+        float(probabilities[fraud_index]) * 100
+    )
 
     result = (
         "Fraudulent" if prediction == 1 else "Genuine"
     )
 
+    # Detect suspicious communication phrases.
+    findings = detect_communication_patterns(message)
+
+    # Explain actual ML feature contributions.
+    explanation = explain_ml_prediction(model, message)
+
     return {
         "status": "Analysis completed",
         "prediction": result,
-        "fraud_probability": round(fraud_probability, 2),
-        "message": "Communication message analyzed successfully."
+        "fraud_probability": round(
+            fraud_probability, 2
+        ),
+        "message": (
+            "Communication message analyzed successfully."
+        ),
+        "findings": findings,
+        "explanation": explanation
     }
-
-
 # --------------------------------------------------
 # DEMONSTRATION METRICS
 # --------------------------------------------------

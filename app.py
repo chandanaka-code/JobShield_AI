@@ -1,7 +1,7 @@
 
 from flask import (
     Flask, render_template, request,
-    redirect, url_for, flash, send_file
+    redirect, url_for, flash, send_file, session
 )
 
 from itsdangerous import (
@@ -19,6 +19,8 @@ from email.parser import BytesParser
 from urllib.parse import quote_plus
 import os
 import secrets
+import sqlite3
+import time
 import json
 import re
 from message_detector import analyze_message
@@ -34,7 +36,7 @@ from detector import (
 from detector import analyze_email_headers
 app = Flask(__name__)
 IS_RENDER = os.environ.get("RENDER", "").lower() == "true"
-HISTORY_ENABLED = not IS_RENDER
+HISTORY_ENABLED = True
 app.secret_key = os.environ.get("JOBSHIELD_SECRET") or secrets.token_hex(32)
 report_serializer = URLSafeTimedSerializer(
     app.secret_key,
@@ -44,6 +46,12 @@ app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = IS_RENDER
+
+
+@app.after_request
+def prevent_private_caching(response):
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.errorhandler(413)
@@ -59,6 +67,8 @@ UPLOAD_DIR.mkdir(exist_ok=True)
 DATA_DIR.mkdir(exist_ok=True)
 
 HISTORY_FILE = DATA_DIR / "history.json"
+PRIVATE_HISTORY_DB = DATA_DIR / "private_history.sqlite3"
+HISTORY_TTL = 24 * 60 * 60
 
 ALLOWED_EXTENSIONS = {
     ".txt", ".pdf", ".png", ".jpg",
@@ -66,14 +76,41 @@ ALLOWED_EXTENSIONS = {
 }
 
 
+def history_owner():
+    if "history_owner" not in session:
+        session["history_owner"] = secrets.token_hex(32)
+    return session["history_owner"]
+
+
+def private_history_connection():
+    db = sqlite3.connect(PRIVATE_HISTORY_DB, timeout=10)
+    db.execute("""CREATE TABLE IF NOT EXISTS history (
+        owner TEXT NOT NULL, id TEXT NOT NULL,
+        created REAL NOT NULL, record TEXT NOT NULL,
+        PRIMARY KEY (owner, id)
+    )""")
+    db.execute("DELETE FROM history WHERE created < ?",
+               (time.time() - HISTORY_TTL,))
+    return db
+
+
 def load_history():
     if not HISTORY_ENABLED:
         return []
-
+    if IS_RENDER:
+        owner = history_owner()
+        db = private_history_connection()
+        try:
+            with db:
+                rows = db.execute(
+                    "SELECT record FROM history WHERE owner = ? ORDER BY id DESC LIMIT 100",
+                    (owner,)
+                ).fetchall()
+            return [json.loads(row[0]) for row in rows]
+        finally:
+            db.close()
     try:
-        return json.loads(
-            HISTORY_FILE.read_text(encoding="utf-8")
-        )
+        return json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
         return []
 
@@ -81,7 +118,26 @@ def load_history():
 def save_history(rows):
     if not HISTORY_ENABLED:
         return
-
+    if IS_RENDER:
+        owner = history_owner()
+        db = private_history_connection()
+        try:
+            with db:
+                if not rows:
+                    db.execute("DELETE FROM history WHERE owner = ?", (owner,))
+                else:
+                    # Store only the new record; do not refresh old expiry times.
+                    record = rows[0]
+                    db.execute(
+                        "INSERT OR IGNORE INTO history VALUES (?, ?, ?, ?)",
+                        (owner, record["id"], time.time(), json.dumps(record, ensure_ascii=False))
+                    )
+                    db.execute("""DELETE FROM history WHERE owner = ? AND id NOT IN (
+                        SELECT id FROM history WHERE owner = ? ORDER BY id DESC LIMIT 100
+                    )""", (owner, owner))
+        finally:
+            db.close()
+        return
     HISTORY_FILE.write_text(
         json.dumps(rows[:100], indent=2, ensure_ascii=False),
         encoding="utf-8",
@@ -362,6 +418,7 @@ def analyze():
             ],
             "ml_prediction": None,
             "ml_score": None,
+            "explanation": {"available": False, "fraud_features": [], "genuine_features": []},
         }
 
     # --------------------------------------------------
@@ -381,6 +438,8 @@ def analyze():
             "prediction": "Not assessed",
             "fraud_probability": None,
             "message": "No communication text supplied.",
+            "findings": [],
+            "explanation": {"available": False, "fraud_features": [], "genuine_features": []},
         }
 
     # --------------------------------------------------
@@ -679,9 +738,6 @@ def message_check():
     )
 @app.route("/history")
 def history():
-    if not HISTORY_ENABLED:
-        flash("Analysis history is disabled on the public website for privacy.", "success")
-        return redirect(url_for("index"))
     return render_template(
         "history.html",
         history=load_history(),
